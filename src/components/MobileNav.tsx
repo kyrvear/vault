@@ -13,7 +13,7 @@ export default function MobileNav() {
   const { activeTab, setActiveTab, selectedPlaylistId } = usePlayer();
 
   return (
-    <nav className="grid shrink-0 grid-cols-4 border-t border-white/10 bg-bg/95 py-2 backdrop-blur-xl lg:hidden">
+    <nav className="grid shrink-0 grid-cols-4 border-t border-white/10 bg-bg/95 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
       {tabs.map(({ label, display, icon: Icon }) => {
         const active = activeTab === label && !selectedPlaylistId;
         return (
