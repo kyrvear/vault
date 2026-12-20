@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BadgeCheck, Pencil, Play, Pause, ArrowLeft, Image as ImageIcon, X, Check, Heart, Pin, Repeat2 } from "lucide-react";
+import { BadgeCheck, Pencil, Play, Pause, ArrowLeft, Image as ImageIcon, X, Check, Heart, Pin, Repeat2, Share2 } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
@@ -17,7 +17,7 @@ type ProfileData = {
 };
 
 export default function ArtistProfile() {
-  const { selectedArtist, setSelectedArtist, setSelectedReleaseId, tracks, play, current, playing, currentUserId, likedIds, repostedIds, toggleLike, refreshTracks, } = usePlayer();
+  const { selectedArtist, setSelectedArtist, setSelectedReleaseId, tracks, play, current, playing, currentUserId, likedIds, repostedIds, toggleLike, refreshTracks, copyShareLink, refreshFollowing, } = usePlayer();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [followersCount, setFollowersCount] = useState(0);
   const [releases, setReleases] = useState<{ id: string; title: string; release_type: string; cover_url?: string | null; hue: number }[]>([]);
@@ -97,6 +97,8 @@ export default function ArtistProfile() {
     } else {
       setIsFollowing(true); setFollowersCount((c) => c + 1);
       await supabase.from("follows").insert({ follower_id: currentUserId, following_id: profile.id });
+      await supabase.from("notifications").insert({ user_id: profile.id, actor_id: currentUserId, type: "follow" });
+      await refreshFollowing();
     }
   };
 
@@ -159,6 +161,7 @@ export default function ArtistProfile() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2.5">
+            <button onClick={() => copyShareLink({ artist: profile?.username || selectedArtist })} title="Copy profile link" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/80 hover:border-neon hover:text-neon"><Share2 size={14} /></button>
             {isOwner ? (
               <button onClick={openEdit} className="flex items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md hover:border-neon hover:text-neon">
                 <Pencil size={13} /> Edit Profile

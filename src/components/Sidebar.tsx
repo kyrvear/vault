@@ -99,7 +99,7 @@ export default function Sidebar() {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className={`truncate text-xs font-semibold ${isSelected ? "text-neon" : ""}`}>{pl.title}</p>
-                  <p className="truncate text-[10px] text-white/45">Playlist</p>
+                  <p className="truncate text-[10px] text-white/45">{pl.isCollab ? "Collaborative" : "Playlist"}</p>
                 </div>
               </button>
             );

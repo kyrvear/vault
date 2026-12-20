@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 type Profile = { id: string; username: string; avatar_url?: string | null; verified?: boolean };
 
 export default function RightPanel() {
-  const { setUploadOpen, setReleaseOpen, currentUserId, setSelectedArtist, selectedArtist } = usePlayer();
+  const { setUploadOpen, setReleaseOpen, currentUserId, setSelectedArtist, selectedArtist, followingIds, refreshFollowing } = usePlayer();
   const [creators, setCreators] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<Set<string>>(new Set());
 
@@ -28,8 +28,10 @@ export default function RightPanel() {
     if (!currentUserId || targetId === currentUserId) return;
     const isFollowing = following.has(targetId);
     setFollowing((s) => { const n = new Set(s); isFollowing ? n.delete(targetId) : n.add(targetId); return n; });
-    if (isFollowing) await supabase.from("follows").delete().match({ follower_id: currentUserId, following_id: targetId });
+    if (isFollowing) { await supabase.from("follows").delete().match({ follower_id: currentUserId, following_id: targetId }); await refreshFollowing(); }
     else await supabase.from("follows").insert({ follower_id: currentUserId, following_id: targetId });
+      await supabase.from("notifications").insert({ user_id: targetId, actor_id: currentUserId, type: "follow" });
+      await refreshFollowing();
   };
 
   return (

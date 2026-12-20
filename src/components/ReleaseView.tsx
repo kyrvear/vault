@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Play, Pause, Heart, Clock, Trash2, Pencil, Lock, X, Check, Image as ImageIcon, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowLeft, Play, Pause, Heart, Clock, Trash2, Pencil, Lock, X, Check, Image as ImageIcon, ArrowUp, ArrowDown, Share2 } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
@@ -31,7 +31,7 @@ function getCooldownInfo(lastEdited?: string | null) {
 }
 
 export default function ReleaseView() {
-  const { selectedReleaseId, setSelectedReleaseId, setSelectedArtist, tracks, play, toggle, current, playing, likedIds, toggleLike, currentUserId, refreshTracks } = usePlayer();
+  const { selectedReleaseId, setSelectedReleaseId, setSelectedArtist, tracks, play, toggle, current, playing, likedIds, toggleLike, currentUserId, refreshTracks, copyShareLink } = usePlayer();
   const [release, setRelease] = useState<ReleaseData | null>(null);
   const [editOpen, setEditOpen] = useState(false);
 
@@ -153,6 +153,7 @@ export default function ReleaseView() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2.5">
+          <button onClick={() => copyShareLink({ release: release.id })} title="Copy release link" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-card text-white/75 hover:border-neon hover:text-neon"><Share2 size={15} /></button>
           {relTracks.length > 0 && (
             <button onClick={handlePlayAll} className="flex items-center gap-2 rounded-full bg-neon px-6 py-3 text-xs font-bold text-black shadow-md transition hover:scale-105">
               {isPlayingRelease ? <><Pause size={16} fill="currentColor" /> Pause</> : <><Play size={16} fill="currentColor" /> Play {release.release_type}</>}

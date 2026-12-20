@@ -1,11 +1,11 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { MoreHorizontal, ListPlus, Check, Pencil, Trash2, Plus, ChevronRight, Repeat2 } from "lucide-react";
+import { MoreHorizontal, ListPlus, Check, Pencil, Trash2, Plus, ChevronRight, Repeat2, Link2 } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import type { Track } from "@/lib/data";
 
 export default function TrackMenu({ track, isOwner = false }: { track: Track; isOwner?: boolean }) {
-  const { playlists, addToPlaylist, createPlaylist, setEditingTrack, deleteTrack, currentUserId, repostedIds, toggleRepost } = usePlayer();
+  const { playlists, addToPlaylist, createPlaylist, setEditingTrack, deleteTrack, currentUserId, repostedIds, toggleRepost, copyShareLink } = usePlayer();
   const [open, setOpen] = useState(false);
   const [showPlaylists, setShowPlaylists] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -104,6 +104,9 @@ export default function TrackMenu({ track, isOwner = false }: { track: Track; is
             }`}
           >
             <Repeat2 size={14} /> {isReposted ? "Remove repost" : "Repost"}
+          </button>
+          <button onClick={() => { copyShareLink({ track: track.id }); setOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-white/85 hover:bg-white/10 hover:text-neon">
+            <Link2 size={14} /> Copy link
           </button>
 
           {isOwner && (

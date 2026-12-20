@@ -3,10 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { tracks as demoTracks, type Track } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 
+export type PlaylistItem = { id: string; user_id: string; title: string; cover_url?: string | null; isCollab?: boolean };
+
 type Ctx = {
   tracks: Track[];
   likedIds: Set<string>;
   repostedIds: Set<string>;
+  followingIds: Set<string>;
   current: Track;
   currentUserId: string | null;
   playing: boolean;
@@ -23,7 +26,7 @@ type Ctx = {
   selectedArtist: string | null;
   selectedReleaseId: string | null;
   selectedPlaylistId: string | null;
-  playlists: { id: string; user_id: string; title: string; cover_url?: string | null }[];
+  playlists: PlaylistItem[];
   setSearch: (s: string) => void;
   setActiveTab: (t: string) => void;
   setUploadOpen: (o: boolean) => void;
@@ -35,10 +38,12 @@ type Ctx = {
   createPlaylist: () => Promise<void>;
   refreshPlaylists: () => Promise<void>;
   refreshTracks: () => Promise<void>;
+  refreshFollowing: () => Promise<void>;
   toggleLike: (id: string) => Promise<void>;
   toggleRepost: (id: string) => Promise<void>;
   addToPlaylist: (playlistId: string, trackId: string) => Promise<boolean>;
   deleteTrack: (id: string) => Promise<void>;
+  copyShareLink: (params: Record<string, string>) => void;
   play: (id: string, customQueue?: Track[]) => void;
   toggle: () => void;
   next: () => void;
@@ -60,10 +65,13 @@ export const usePlayer = () => {
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const lastCountedId = useRef<string | null>(null);
+  const handledDeepLink = useRef(false);
+
   const [tracks, setTracks] = useState<Track[]>(demoTracks);
   const [queue, setQueue] = useState<Track[]>(demoTracks);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
   const [repostedIds, setRepostedIds] = useState<Set<string>>(new Set());
+  const [followingIds, setFollowingIds] = useState<Set<string>>(new Set());
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -80,87 +88,98 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [selectedArtist, setSelectedArtist] = useState<string | null>(null);
   const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(null);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
-  const [playlists, setPlaylists] = useState<{ id: string; user_id: string; title: string; cover_url?: string | null }[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistItem[]>([]);
+  const [toast, setToast] = useState("");
 
-  const setActiveTab = (t: string) => {
-    setSelectedArtist(null);
-    setSelectedReleaseId(null);
-    setSelectedPlaylistId(null);
-    setActiveTabState(t);
+  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 2400); };
+
+  const copyShareLink = (params: Record<string, string>) => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.origin);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    navigator.clipboard?.writeText(url.toString());
+    showToast("Link copied to clipboard");
   };
+
+  const setActiveTab = (t: string) => { setSelectedArtist(null); setSelectedReleaseId(null); setSelectedPlaylistId(null); setActiveTabState(t); };
 
   const activeList = queue.length > 0 ? queue : tracks;
   const current = activeList[index] || activeList[0];
 
   const refreshPlaylists = useCallback(async () => {
     if (!currentUserId) { setPlaylists([]); return; }
-    const { data } = await supabase.from("playlists").select("*").eq("user_id", currentUserId).order("created_at", { ascending: true });
-    if (data) setPlaylists(data);
+    const { data: own } = await supabase.from("playlists").select("*").eq("user_id", currentUserId).order("created_at", { ascending: true });
+    const { data: collabs } = await supabase.from("playlist_collaborators").select("playlist_id").eq("user_id", currentUserId);
+    const collabIds = (collabs || []).map((c) => c.playlist_id);
+    let shared: PlaylistItem[] = [];
+    if (collabIds.length > 0) {
+      const { data: sharedRows } = await supabase.from("playlists").select("*").in("id", collabIds);
+      if (sharedRows) shared = sharedRows.map((r) => ({ ...r, isCollab: true }));
+    }
+    setPlaylists([...(own || []), ...shared]);
   }, [currentUserId]);
 
   useEffect(() => { refreshPlaylists(); }, [refreshPlaylists]);
 
   const createPlaylist = async () => {
     if (!currentUserId) return;
-    const title = `My Playlist #${playlists.length + 1}`;
-    const { data } = await supabase.from("playlists").insert({ user_id: currentUserId, title }).select().single();
-    if (data) {
-      await refreshPlaylists();
-      setSelectedArtist(null);
-      setSelectedReleaseId(null);
-      setSelectedPlaylistId(data.id);
-    }
+    const { data } = await supabase.from("playlists").insert({ user_id: currentUserId, title: `My Playlist #${playlists.length + 1}` }).select().single();
+    if (data) { await refreshPlaylists(); setSelectedArtist(null); setSelectedReleaseId(null); setSelectedPlaylistId(data.id); }
   };
 
   const refreshTracks = useCallback(async () => {
     const { data } = await supabase.from("tracks").select("*").order("created_at", { ascending: false });
     if (data) {
       const mapped = data.map((row) => ({
-        id: row.id,
-        userId: row.user_id,
-        title: row.title,
-        artist: row.artist,
-        album: row.album || "Single",
-        releaseId: row.release_id || undefined,
-        trackNumber: row.track_number || 1,
-        genre: row.genre || "Hip-Hop & Rap",
-        tags: row.tags || [],
-        description: row.description || "",
-        isPublic: row.is_public ?? true,
-        allowDownload: row.allow_download ?? false,
-        duration: row.duration || "0:00",
-        plays: String(row.plays || 0),
-        hue: row.hue ?? 280,
-        src: row.audio_url,
-        coverUrl: row.cover_url || undefined,
+        id: row.id, userId: row.user_id, title: row.title, artist: row.artist, album: row.album || "Single",
+        releaseId: row.release_id || undefined, trackNumber: row.track_number || 1, genre: row.genre || "Hip-Hop & Rap",
+        tags: row.tags || [], description: row.description || "", isPublic: row.is_public ?? true,
+        allowDownload: row.allow_download ?? false, duration: row.duration || "0:00", plays: String(row.plays || 0),
+        hue: row.hue ?? 280, src: row.audio_url, coverUrl: row.cover_url || undefined,
       }));
       setTracks(mapped);
       setQueue((prev) => (prev.length === 0 ? mapped : prev));
     }
   }, []);
 
-  const loadLikes = useCallback(async (uid: string | null) => {
-    if (!uid) { setLikedIds(new Set()); setRepostedIds(new Set()); return; }
-    const { data } = await supabase.from("likes").select("track_id").eq("user_id", uid);
-    if (data) setLikedIds(new Set(data.map((r) => r.track_id)));
-    const { data: reps } = await supabase.from("reposts").select("track_id").eq("user_id", uid);
-    if (reps) setRepostedIds(new Set(reps.map((r) => r.track_id)));
+  const refreshFollowing = useCallback(async () => {
+    if (!currentUserId) { setFollowingIds(new Set()); return; }
+    const { data } = await supabase.from("follows").select("following_id").eq("follower_id", currentUserId);
+    if (data) setFollowingIds(new Set(data.map((r) => r.following_id)));
+  }, [currentUserId]);
+
+  const loadUserSets = useCallback(async (uid: string | null) => {
+    if (!uid) { setLikedIds(new Set()); setRepostedIds(new Set()); setFollowingIds(new Set()); return; }
+    const [likesRes, repsRes, folRes] = await Promise.all([
+      supabase.from("likes").select("track_id").eq("user_id", uid),
+      supabase.from("reposts").select("track_id").eq("user_id", uid),
+      supabase.from("follows").select("following_id").eq("follower_id", uid),
+    ]);
+    if (likesRes.data) setLikedIds(new Set(likesRes.data.map((r) => r.track_id)));
+    if (repsRes.data) setRepostedIds(new Set(repsRes.data.map((r) => r.track_id)));
+    if (folRes.data) setFollowingIds(new Set(folRes.data.map((r) => r.following_id)));
   }, []);
 
   useEffect(() => {
     refreshTracks();
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id ?? null;
-      setCurrentUserId(uid);
-      loadLikes(uid);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
-      const uid = session?.user?.id ?? null;
-      setCurrentUserId(uid);
-      loadLikes(uid);
-    });
+    supabase.auth.getUser().then(({ data }) => { const uid = data.user?.id ?? null; setCurrentUserId(uid); loadUserSets(uid); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => { const uid = session?.user?.id ?? null; setCurrentUserId(uid); loadUserSets(uid); });
     return () => sub.subscription.unsubscribe();
-  }, [refreshTracks, loadLikes]);
+  }, [refreshTracks, loadUserSets]);
+
+  useEffect(() => {
+    if (handledDeepLink.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const artistParam = params.get("artist"), releaseParam = params.get("release"), playlistParam = params.get("playlist"), trackParam = params.get("track");
+    if (artistParam) { setSelectedArtist(artistParam); handledDeepLink.current = true; }
+    else if (releaseParam) { setSelectedReleaseId(releaseParam); handledDeepLink.current = true; }
+    else if (playlistParam) { setSelectedPlaylistId(playlistParam); handledDeepLink.current = true; }
+    else if (trackParam && tracks.length > 0) {
+      const idx = tracks.findIndex((t) => t.id === trackParam);
+      if (idx !== -1) { setQueue(tracks); setIndex(idx); }
+      handledDeepLink.current = true;
+    }
+  }, [tracks]);
 
   useEffect(() => {
     const a = audio.current;
@@ -178,26 +197,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, [playing, index, current]);
 
   useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume]);
-
   const next = useCallback(() => {
     if (activeList.length === 0) return;
     lastCountedId.current = null;
     if (shuffle && activeList.length > 1) {
       let r = index;
       while (r === index) r = Math.floor(Math.random() * activeList.length);
-      setIndex(r);
-      setPlaying(true);
-      return;
+      setIndex(r); setPlaying(true); return;
     }
-    if (index + 1 < activeList.length) {
-      setIndex(index + 1);
-      setPlaying(true);
-    } else if (repeat) {
-      setIndex(0);
-      setPlaying(true);
-    } else {
-      setPlaying(false);
-    }
+    if (index + 1 < activeList.length) { setIndex(index + 1); setPlaying(true); }
+    else if (repeat) { setIndex(0); setPlaying(true); }
+    else setPlaying(false);
   }, [activeList.length, index, shuffle, repeat]);
 
   const prev = useCallback(() => {
@@ -211,9 +221,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!("mediaSession" in navigator) || !current) return;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: current.title,
-      artist: current.artist,
-      album: current.album || "Vault.",
+      title: current.title, artist: current.artist, album: current.album || "Vault.",
       artwork: current.coverUrl ? [{ src: current.coverUrl, sizes: "512x512", type: "image/png" }] : [],
     });
     navigator.mediaSession.playbackState = playing ? "playing" : "paused";
@@ -229,14 +237,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (i === -1) return;
     if (customQueue) setQueue(customQueue);
     else if (queue.length !== tracks.length) setQueue(tracks);
-
-    if (current?.id === id && !customQueue) {
-      setPlaying((p) => !p);
-    } else {
-      lastCountedId.current = null;
-      setIndex(i);
-      setPlaying(true);
-    }
+    if (current?.id === id && !customQueue) setPlaying((p) => !p);
+    else { lastCountedId.current = null; setIndex(i); setPlaying(true); }
   };
 
   const seek = (pct: number) => {
@@ -248,7 +250,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const isLiked = likedIds.has(id);
     setLikedIds((s) => { const n = new Set(s); isLiked ? n.delete(id) : n.add(id); return n; });
     if (isLiked) await supabase.from("likes").delete().match({ user_id: currentUserId, track_id: id });
-    else await supabase.from("likes").insert({ user_id: currentUserId, track_id: id });
+    else {
+      await supabase.from("likes").insert({ user_id: currentUserId, track_id: id });
+      const targetTrack = tracks.find((t) => t.id === id);
+      if (targetTrack?.userId && targetTrack.userId !== currentUserId) {
+        await supabase.from("notifications").insert({ user_id: targetTrack.userId, actor_id: currentUserId, type: "like", track_id: id });
+      }
+    }
   };
 
   const toggleRepost = async (id: string) => {
@@ -256,13 +264,20 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const isRep = repostedIds.has(id);
     setRepostedIds((s) => { const n = new Set(s); isRep ? n.delete(id) : n.add(id); return n; });
     if (isRep) await supabase.from("reposts").delete().match({ user_id: currentUserId, track_id: id });
-    else await supabase.from("reposts").insert({ user_id: currentUserId, track_id: id });
+    else {
+      await supabase.from("reposts").insert({ user_id: currentUserId, track_id: id });
+      const targetTrack = tracks.find((t) => t.id === id);
+      if (targetTrack?.userId && targetTrack.userId !== currentUserId) {
+        await supabase.from("notifications").insert({ user_id: targetTrack.userId, actor_id: currentUserId, type: "repost", track_id: id });
+      }
+    }
   };
 
   const addToPlaylist = async (playlistId: string, trackId: string) => {
     if (!currentUserId) return false;
     const { count } = await supabase.from("playlist_tracks").select("*", { count: "exact", head: true }).eq("playlist_id", playlistId);
     const { error } = await supabase.from("playlist_tracks").insert({ playlist_id: playlistId, track_id: trackId, position: (count || 0) + 1 });
+    if (!error) showToast("Added to playlist");
     return !error;
   };
 
@@ -274,18 +289,22 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   return (
     <PlayerCtx.Provider
       value={{
-        tracks, likedIds, repostedIds, current, currentUserId, playing, time, duration, volume, shuffle, repeat,
+        tracks, likedIds, repostedIds, followingIds, current, currentUserId, playing, time, duration, volume, shuffle, repeat,
         search, activeTab, uploadOpen, releaseOpen, editingTrack, selectedArtist, selectedReleaseId, selectedPlaylistId, playlists,
-        setSearch, setActiveTab, setUploadOpen, setReleaseOpen, setEditingTrack, setSelectedArtist, setSelectedReleaseId, setSelectedPlaylistId, createPlaylist, refreshPlaylists, refreshTracks, toggleLike, toggleRepost, addToPlaylist, deleteTrack,
+        setSearch, setActiveTab, setUploadOpen, setReleaseOpen, setEditingTrack, setSelectedArtist, setSelectedReleaseId, setSelectedPlaylistId,
+        createPlaylist, refreshPlaylists, refreshTracks, refreshFollowing, toggleLike, toggleRepost, addToPlaylist, deleteTrack, copyShareLink,
         play, toggle: () => setPlaying((p) => !p), next, prev, seek, setVolume: setVol,
         toggleShuffle: () => setShuffle((s) => !s), toggleRepeat: () => setRepeat((r) => !r),
       }}
     >
       {children}
+      {toast && (
+        <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/15 bg-zinc-900/95 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-xl">
+          {toast}
+        </div>
+      )}
       <audio
-        ref={audio}
-        src={current?.src}
-        preload="metadata"
+        ref={audio} src={current?.src} preload="metadata"
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onEnded={() => { if (repeat && audio.current && activeList.length === 1) { audio.current.currentTime = 0; audio.current.play(); } else next(); }}
