@@ -219,7 +219,7 @@ export default function ReleaseModal() {
                 <label className="text-xs font-semibold text-white/80">Tracklist ({drafts.length})</label>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-neon/15 px-3 py-1 text-[11px] font-bold text-neon hover:bg-neon/25">
                   <Plus size={12} /> Add Audio Files
-                  <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
+                  <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
                 </label>
               </div>
 
@@ -228,7 +228,7 @@ export default function ReleaseModal() {
                   <Plus size={22} className="mb-1 text-neon" />
                   <span className="text-xs font-semibold">Select multiple MP3 or WAV files</span>
                   <span className="mt-1 text-[10px] text-white/45">Add 4+ for an EP, 7+ for an Album</span>
-                  <input type="file" accept="audio/*" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
+                  <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
                 </label>
               ) : (
                 <div className="space-y-2 rounded-xl border border-white/10 bg-card/60 p-2.5">

@@ -125,7 +125,7 @@ export default function UploadModal() {
                 <span className="max-w-[160px] truncate text-white/80">{file ? file.name : title}</span>
                 <label className="cursor-pointer font-semibold text-neon hover:underline">
                   Replace file
-                  <input type="file" accept="audio/*" className="hidden" onChange={(e) => handleAudio(e.target.files?.[0] || null)} />
+                  <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" className="hidden" onChange={(e) => handleAudio(e.target.files?.[0] || null)} />
                 </label>
               </div>
             )}
@@ -176,7 +176,7 @@ export default function UploadModal() {
                 <Music size={26} className="mb-2 text-neon" />
                 <span className="text-xs font-bold">Select your audio file to begin</span>
                 <span className="mt-1 text-[11px] text-white/50">Supports MP3, WAV, FLAC, M4A</span>
-                <input type="file" accept="audio/*" className="hidden" onChange={(e) => handleAudio(e.target.files?.[0] || null)} />
+                <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" className="hidden" onChange={(e) => handleAudio(e.target.files?.[0] || null)} />
               </label>
             )}
 
