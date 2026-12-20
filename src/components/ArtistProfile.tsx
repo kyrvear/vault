@@ -136,7 +136,7 @@ export default function ArtistProfile() {
         <ArrowLeft size={14} /> Back
       </button>
 
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-[#0d192b] via-[#1b1233] to-[#2e1654]">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950">
         {profile?.banner_url && <img src={profile.banner_url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />}
         <div className="relative flex flex-col items-start gap-6 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-7 sm:flex-row sm:items-center">
           {displayAvatar ? (
@@ -213,7 +213,7 @@ export default function ArtistProfile() {
                 <p className="mt-1 truncate text-base font-bold">{spotlightTrack.title}</p>
                 <p className="text-xs text-white/50">{spotlightTrack.genre || "Single"} • {spotlightTrack.plays} plays • {spotlightTrack.duration}</p>
               </div>
-              <button onClick={() => play(spotlightTrack.id)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon text-black shadow-[0_0_20px_rgba(56,189,248,0.5)] transition hover:scale-105">
+              <button onClick={() => play(spotlightTrack.id)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon text-black shadow-md transition hover:scale-105">
                 {current?.id === spotlightTrack.id && playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
               </button>
             </div>
@@ -237,7 +237,7 @@ export default function ArtistProfile() {
                     {relTracks.length > 0 && (
                       <button
                         onClick={(e) => { e.stopPropagation(); play(relTracks[0].id, relTracks); }}
-                        className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-neon text-black opacity-0 shadow-[0_0_18px_rgba(56,189,248,0.6)] transition group-hover:opacity-100"
+                        className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-neon text-black opacity-0 shadow-md transition group-hover:opacity-100"
                       >
                         <Play size={14} fill="currentColor" className="ml-0.5" />
                       </button>

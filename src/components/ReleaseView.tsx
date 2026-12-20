@@ -135,7 +135,7 @@ export default function ReleaseView() {
         <ArrowLeft size={14} /> Back to {release.artist}
       </button>
 
-      <div className="flex flex-col items-start gap-6 rounded-2xl border border-white/10 bg-gradient-to-r from-[#0d192b] via-[#1b1233] to-[#1a1528] p-7 sm:flex-row sm:items-end">
+      <div className="flex flex-col items-start gap-6 rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950 p-7 sm:flex-row sm:items-end">
         <Cover hue={release.hue} coverUrl={release.cover_url || undefined} className="h-36 w-36 shrink-0 rounded-2xl shadow-2xl ring-1 ring-white/15" />
 
         <div className="min-w-0 flex-1">
@@ -154,7 +154,7 @@ export default function ReleaseView() {
 
         <div className="flex shrink-0 items-center gap-2.5">
           {relTracks.length > 0 && (
-            <button onClick={handlePlayAll} className="flex items-center gap-2 rounded-full bg-neon px-6 py-3 text-xs font-bold text-black shadow-[0_0_24px_rgba(56,189,248,0.5)] transition hover:scale-105">
+            <button onClick={handlePlayAll} className="flex items-center gap-2 rounded-full bg-neon px-6 py-3 text-xs font-bold text-black shadow-md transition hover:scale-105">
               {isPlayingRelease ? <><Pause size={16} fill="currentColor" /> Pause</> : <><Play size={16} fill="currentColor" /> Play {release.release_type}</>}
             </button>
           )}

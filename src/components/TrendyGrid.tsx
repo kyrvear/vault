@@ -40,7 +40,7 @@ export default function TrendyGrid() {
                 <Cover hue={t.hue} coverUrl={t.coverUrl} className="aspect-[4/3] w-full rounded-lg" />
                 <button
                   onClick={() => play(t.id)}
-                  className={`absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-neon text-black shadow-[0_0_18px_rgba(56,189,248,0.6)] transition ${
+                  className={`absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-neon text-black shadow-md transition ${
                     isOn ? "opacity-100" : "translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100"
                   }`}
                 >

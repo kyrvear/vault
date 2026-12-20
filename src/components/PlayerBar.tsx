@@ -49,7 +49,7 @@ export default function PlayerBar() {
           p.seek((e.clientX - r.left) / r.width);
         }}
       >
-        <div className="h-full bg-neon shadow-[0_0_10px_#38bdf8]" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-neon shadow-md" style={{ width: `${pct}%` }} />
       </div>
 
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:grid sm:grid-cols-3 sm:px-6 sm:py-3">
@@ -75,7 +75,7 @@ export default function PlayerBar() {
           </button>
           <button
             onClick={p.toggle}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-neon text-black shadow-[0_0_24px_rgba(56,189,248,0.6)] transition hover:scale-105"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-neon text-black shadow-md transition hover:scale-105"
           >
             {p.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
           </button>
@@ -110,7 +110,7 @@ export default function PlayerBar() {
             </button>
 
             {menuOpen && (
-              <div className="absolute bottom-9 right-0 z-50 w-48 rounded-xl border border-white/15 bg-[#161124] p-1.5 text-xs shadow-2xl">
+              <div className="absolute bottom-9 right-0 z-50 w-48 rounded-xl border border-white/15 bg-zinc-900/95 backdrop-blur-xl p-1.5 text-xs shadow-2xl">
                 {p.currentUserId && (
                   <div>
                     <button

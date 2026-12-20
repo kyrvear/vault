@@ -64,7 +64,7 @@ export default function ReleasesRow() {
                       e.stopPropagation();
                       play(relTracks[0].id, relTracks);
                     }}
-                    className="absolute bottom-2 right-2 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-neon text-black opacity-0 shadow-[0_0_18px_rgba(56,189,248,0.6)] transition group-hover:translate-y-0 group-hover:opacity-100"
+                    className="absolute bottom-2 right-2 flex h-9 w-9 translate-y-1 items-center justify-center rounded-full bg-neon text-black opacity-0 shadow-md transition group-hover:translate-y-0 group-hover:opacity-100"
                   >
                     <Play size={14} fill="currentColor" className="ml-0.5" />
                   </button>

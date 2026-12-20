@@ -55,7 +55,7 @@ export default function TrackMenu({ track, isOwner = false }: { track: Track; is
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute right-0 top-7 z-40 w-48 rounded-xl border border-white/15 bg-[#161124] p-1.5 text-xs shadow-2xl"
+          className="absolute right-0 top-7 z-40 w-48 rounded-xl border border-white/15 bg-zinc-900/95 backdrop-blur-xl p-1.5 text-xs shadow-2xl"
         >
           {/* Add to Playlist submenu trigger */}
           <div className="relative">

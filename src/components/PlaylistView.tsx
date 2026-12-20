@@ -121,7 +121,7 @@ export default function PlaylistView() {
   );
   return (
     <section className="min-w-0 space-y-6">
-      <div className="flex flex-col items-start gap-6 rounded-2xl border border-white/10 bg-gradient-to-r from-[#0d192b] via-[#1b1233] to-[#1a1528] p-7 sm:flex-row sm:items-end">
+      <div className="flex flex-col items-start gap-6 rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950 p-7 sm:flex-row sm:items-end">
         {playlist.cover_url ? (
           <img src={playlist.cover_url} alt={playlist.title} className="h-36 w-36 shrink-0 rounded-2xl object-cover shadow-2xl ring-1 ring-white/15" />
         ) : (
@@ -155,7 +155,7 @@ export default function PlaylistView() {
         </div>
 
         {playlistTracks.length > 0 && (
-          <button onClick={handlePlayAll} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neon text-black shadow-[0_0_24px_rgba(56,189,248,0.5)] transition hover:scale-105">
+          <button onClick={handlePlayAll} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neon text-black shadow-md transition hover:scale-105">
             {isPlayingPlaylist ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-0.5" />}
           </button>
         )}

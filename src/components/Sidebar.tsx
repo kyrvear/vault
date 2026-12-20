@@ -21,7 +21,7 @@ export default function Sidebar() {
   return (
     <aside className="hidden w-52 shrink-0 flex-col border-r border-white/5 bg-black/20 py-6 lg:flex">
       <div className="mb-8 flex items-center gap-2 px-5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-[0_0_14px_rgba(56,189,248,0.5)]">
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
           <AudioWaveform size={16} />
         </span>
         <span className="text-base font-bold tracking-tight">Vault.</span>
@@ -40,7 +40,7 @@ export default function Sidebar() {
             >
               <Icon size={16} className={on ? "text-neon" : ""} /> {label}
               {on && (
-                <span className="absolute right-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-l bg-neon shadow-[0_0_10px_#38bdf8]" />
+                <span className="absolute right-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-l bg-neon shadow-md" />
               )}
             </button>
           );

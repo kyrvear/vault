@@ -54,8 +54,8 @@ export default function LikedSongsView() {
         </div>
       )}
 
-      <div className="flex flex-col items-start gap-5 rounded-2xl border border-white/10 bg-gradient-to-r from-[#0c2338] via-[#171636] to-[#1a1528] p-6 sm:flex-row sm:items-end sm:p-7">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-neon to-blue-600 shadow-[0_0_40px_rgba(56,189,248,0.35)] sm:h-32 sm:w-32">
+      <div className="flex flex-col items-start gap-5 rounded-2xl border border-white/10 bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950 p-6 sm:flex-row sm:items-end sm:p-7">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-neon to-blue-600 shadow-md sm:h-32 sm:w-32">
           <Heart size={40} className="text-black" fill="currentColor" />
         </div>
         <div className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export default function LikedSongsView() {
           </p>
         </div>
         {likedTracks.length > 0 && (
-          <button onClick={handlePlayAll} className="flex items-center gap-2 rounded-full bg-neon px-6 py-3 text-xs font-bold text-black shadow-[0_0_24px_rgba(56,189,248,0.5)] transition hover:scale-105">
+          <button onClick={handlePlayAll} className="flex items-center gap-2 rounded-full bg-neon px-6 py-3 text-xs font-bold text-black shadow-md transition hover:scale-105">
             {isPlayingLiked ? <><Pause size={16} fill="currentColor" /> Pause</> : <><Play size={16} fill="currentColor" /> Play All</>}
           </button>
         )}

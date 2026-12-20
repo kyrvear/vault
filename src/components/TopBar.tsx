@@ -54,7 +54,7 @@ export default function TopBar() {
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile Brand Logo */}
           <button onClick={() => setActiveTab("Discover")} className="flex items-center gap-1.5 lg:hidden">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-[0_0_12px_rgba(56,189,248,0.4)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
               <AudioWaveform size={15} />
             </span>
             <span className="text-sm font-bold tracking-tight">Vault.</span>
@@ -126,7 +126,7 @@ export default function TopBar() {
               </button>
 
               {avatarMenuOpen && (
-                <div className="absolute right-0 top-11 z-50 w-44 rounded-xl border border-white/15 bg-[#161124] p-1.5 text-xs shadow-2xl">
+                <div className="absolute right-0 top-11 z-50 w-44 rounded-xl border border-white/15 bg-zinc-900/95 backdrop-blur-xl p-1.5 text-xs shadow-2xl">
                   <div className="border-b border-white/10 px-2.5 py-1.5">
                     <p className="truncate font-bold text-white">{displayName}</p>
                     <p className="truncate text-[10px] text-white/45">{user.email}</p>
