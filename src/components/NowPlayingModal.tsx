@@ -30,7 +30,7 @@ function getEmbedUrl(raw?: string): string | null {
   if (!raw) return null;
   try {
     const u = new URL(raw.trim());
-    const ytBase = "https://youtube-nocookie.com" + "/embed/";
+    const ytBase = "https://youtube.com" + "/embed/";
     const vmBase = "https://vimeo.com" + "/video/";
     if (u.hostname.includes("youtu.be")) {
       const id = u.pathname.replace(/^\//, "").split("/")[0];
@@ -191,12 +191,20 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
               <iframe
                 src={embedUrl}
                 title={`${p.current.title} Music Video`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
                 className="h-full w-full border-0"
               />
             </div>
+            {p.current.videoUrl && (
+              <div className="flex items-center justify-between border-t border-white/10 bg-zinc-950/90 px-4 py-2 text-[11px] text-white/50">
+                <span>{p.current.title} — Official Video</span>
+                <a href={p.current.videoUrl} target="_blank" rel="noreferrer" className="font-semibold text-neon hover:underline">
+                  Open source ↗
+                </a>
+              </div>
+            )}
           </div>
         ) : (
           <>
