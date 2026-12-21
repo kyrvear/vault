@@ -81,7 +81,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   });
   if (cover) ogParams.set("cover", cover);
 
-  const ogImageUrl = `${baseUrl}/api/og?${ogParams.toString()}`;
+  const ogImageUrl = cover || `${baseUrl}/api/og?${ogParams.toString()}`;
 
   return {
     title,
@@ -91,7 +91,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
       description,
       siteName: "Vault.",
       type: "music.song",
-      images: [{ url: ogImageUrl, width: 1200, height: 630, alt: title }],
+      images: [{ url: ogImageUrl, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
