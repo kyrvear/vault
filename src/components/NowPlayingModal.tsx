@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
@@ -31,7 +32,8 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
     }
   };
 
-  return (
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-zinc-950 px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:hidden">
       {/* Blurred Ambient Artwork Backdrop */}
       {p.current.coverUrl ? (
@@ -210,6 +212,7 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
