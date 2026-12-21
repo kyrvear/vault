@@ -1,5 +1,5 @@
 "use client";
-import { LayoutGrid, TrendingUp, Mic2, Heart, AudioWaveform, Plus, Music } from "lucide-react";
+import { LayoutGrid, TrendingUp, Mic2, Heart, Plus, Music } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 
 const nav = [
@@ -21,9 +21,6 @@ export default function Sidebar() {
   return (
     <aside className="hidden w-52 shrink-0 flex-col border-r border-white/5 bg-black/20 py-6 lg:flex">
       <div className="mb-8 flex items-center gap-2 px-5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
-          <AudioWaveform size={16} />
-        </span>
         <span className="text-[22px] font-semibold tracking-[-0.04em] text-[#f5f5f7]">Vault.</span>
       </div>
 

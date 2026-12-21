@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Search, Upload, X, LogOut, Disc3, User as UserIcon, AudioWaveform } from "lucide-react";
+import { Search, Upload, X, LogOut, Disc3, User as UserIcon } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import AuthModal from "./AuthModal";
@@ -54,9 +54,6 @@ export default function TopBar() {
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile Brand Logo */}
           <button onClick={() => setActiveTab("Discover")} className="flex items-center gap-1.5 lg:hidden">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
-              <AudioWaveform size={15} />
-            </span>
             <span className="text-[20px] font-semibold tracking-[-0.04em] text-[#f5f5f7]">Vault.</span>
           </button>
 
