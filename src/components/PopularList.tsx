@@ -35,7 +35,7 @@ export default function PopularList() {
             : "Sign in and follow artists to see their releases here."}
         </div>
       ) : (
-        <div className="rounded-xl border border-white/5 bg-card/60">
+        <div className="space-y-0.5">
           {list.map((t, i) => {
             const on = current?.id === t.id;
             const isOwner = Boolean(currentUserId && t.userId === currentUserId);
@@ -43,8 +43,8 @@ export default function PopularList() {
               <div
                 key={t.id}
                 onDoubleClick={() => play(t.id)}
-                className={`group grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 px-4 py-2.5 transition hover:bg-white/5 sm:grid-cols-[1.5rem_1fr_4.5rem_1rem_3rem_auto] sm:gap-4 ${
-                  on ? "bg-white/5" : ""
+                className={`group grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/[0.07] sm:grid-cols-[1.5rem_1fr_4.5rem_1rem_3rem_auto] sm:gap-4 ${
+                  on ? "bg-white/[0.08]" : ""
                 }`}
               >
                 <button onClick={() => play(t.id)} className="flex h-6 items-center justify-center text-xs text-white/50">
