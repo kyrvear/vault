@@ -19,20 +19,20 @@ export default function MainContent() {
   }
 
   if (selectedPlaylistId) {
-    return <PlaylistView />;
+    return <div key={selectedPlaylistId} className="animate-view"><PlaylistView /></div>;
   }
 
   if (selectedReleaseId) {
-    return <ReleaseView />;
+    return <div key={selectedReleaseId} className="animate-view"><ReleaseView /></div>;
   }
 
   if (selectedArtist) {
-    return <ArtistProfile />;
+    return <div key={selectedArtist} className="animate-view"><ArtistProfile /></div>;
   }
 
   if (activeTab === "Artists") {
     return (
-      <div className="min-w-0">
+      <div key={activeTab} className="min-w-0 animate-view">
         <ArtistsGrid />
       </div>
     );
@@ -40,14 +40,14 @@ export default function MainContent() {
 
   if (activeTab === "Liked") {
     return (
-      <div className="min-w-0">
+      <div key={activeTab} className="min-w-0 animate-view">
         <LikedSongsView />
       </div>
     );
   }
 
   return (
-    <div className="min-w-0">
+    <div key={activeTab} className="min-w-0 animate-view">
       <Hero />
       <ReleasesRow />
       <TrendyGrid />

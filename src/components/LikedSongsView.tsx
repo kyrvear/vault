@@ -2,6 +2,7 @@
 import { Heart, Play, Pause, Clock, Music, Plus } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
+import Equalizer from "./Equalizer";
 
 export default function LikedSongsView() {
   const { tracks, likedIds, play, current, playing, toggleLike, toggle, playlists, createPlaylist, setSelectedPlaylistId, setSelectedArtist, setSelectedReleaseId, currentUserId } = usePlayer();
@@ -83,7 +84,7 @@ export default function LikedSongsView() {
             return (
               <div key={t.id} onDoubleClick={() => play(t.id, likedTracks)} className={`group grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 px-4 py-2.5 transition hover:bg-white/5 sm:grid-cols-[1.5rem_1fr_4.5rem_1rem_3rem_auto] sm:gap-4 ${on ? "bg-white/5" : ""}`}>
                 <button onClick={() => play(t.id, likedTracks)} className="flex h-6 items-center justify-center text-xs text-white/50">
-                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : i + 1}</span>
+                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                   <span className="hidden text-neon group-hover:block">{on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}</span>
                 </button>
                 <div className="flex min-w-0 items-center gap-3">

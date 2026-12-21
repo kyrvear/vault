@@ -4,6 +4,7 @@ import { Music, Play, Pause, Pencil, Trash2, Search, Plus, Check, X, Image as Im
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
+import Equalizer from "./Equalizer";
 
 type CollabUser = { id: string; username: string; avatar_url?: string | null };
 
@@ -225,7 +226,7 @@ export default function PlaylistView() {
                 <div className="flex items-center gap-1">
                   {canEdit && <GripVertical size={13} className="cursor-grab text-white/25 opacity-0 transition group-hover:opacity-100 active:cursor-grabbing" />}
                   <button onClick={() => play(t.id, playlistTracks)} className="flex h-6 w-5 items-center justify-center text-xs text-white/50">
-                    <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : i + 1}</span>
+                    <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                     <span className="hidden text-neon group-hover:block">{on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}</span>
                   </button>
                 </div>

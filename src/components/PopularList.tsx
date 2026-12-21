@@ -2,6 +2,7 @@
 import { Play, Pause, Heart, Clock, Lock } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
+import Equalizer from "./Equalizer";
 import TrackMenu from "./TrackMenu";
 
 export default function PopularList() {
@@ -47,7 +48,7 @@ export default function PopularList() {
                 }`}
               >
                 <button onClick={() => play(t.id)} className="flex h-6 items-center justify-center text-xs text-white/50">
-                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : i + 1}</span>
+                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                   <span className="hidden text-neon group-hover:block">
                     {on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
                   </span>

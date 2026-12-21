@@ -1,24 +1,53 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check } from "lucide-react";
+import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check, FileText } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
 
 const fmt = (s: number) =>
   `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+type LyricLine = { time: number | null; text: string };
+
+function parseLyrics(raw?: string): { lines: LyricLine[]; isSynced: boolean } {
+  if (!raw || !raw.trim()) return { lines: [], isSynced: false };
+  const rawLines = raw.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  let syncedCount = 0;
+  const lines = rawLines.map((line) => {
+    const match = line.match(/^\[(\d{1,2}):(\d{2})(?:\.\d+)?\]\s*(.*)$/);
+    if (match) {
+      syncedCount++;
+      const sec = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+      return { time: sec, text: match[3] || "•••" };
+    }
+    return { time: null, text: line };
+  });
+  return { lines, isSynced: syncedCount > 0 };
+}
+
 export default function NowPlayingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = usePlayer();
   const [actionsOpen, setActionsOpen] = useState(false);
   const [showPlaylists, setShowPlaylists] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [showLyrics, setShowLyrics] = useState(false);
 
-  if (!open || !p.current) return null;
+  const parsed = useMemo(() => parseLyrics(p.current?.description), [p.current?.description]);
+
+  if (!open || !p.current || typeof document === "undefined") return null;
 
   const pct = p.duration ? (p.time / p.duration) * 100 : 0;
   const remaining = Math.max(0, (p.duration || 0) - p.time);
   const isLiked = p.likedIds.has(p.current.id);
+
+  let activeLineIdx = -1;
+  if (parsed.isSynced) {
+    for (let i = 0; i < parsed.lines.length; i++) {
+      const t = parsed.lines[i].time;
+      if (t !== null && p.time >= t) activeLineIdx = i;
+    }
+  }
 
   const handleAdd = async (playlistId: string) => {
     const ok = await p.addToPlaylist(playlistId, p.current.id);
@@ -31,11 +60,8 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
       }, 700);
     }
   };
-
-  if (typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-zinc-950 px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:hidden">
-      {/* Blurred Ambient Artwork Backdrop */}
       {p.current.coverUrl ? (
         <img
           src={p.current.coverUrl}
@@ -50,7 +76,7 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
       )}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-zinc-950/60 to-black/90" />
 
-      {/* Top Bar */}
+      {/* Top Bar with Lyrics / Notes Toggle */}
       <div className="relative z-10 flex items-center justify-between">
         <button
           onClick={onClose}
@@ -59,20 +85,67 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
           <ChevronDown size={20} />
         </button>
         <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/55">Now Playing</span>
-        <div className="w-9" />
+        <button
+          onClick={() => setShowLyrics(!showLyrics)}
+          title="Lyrics & Liner Notes"
+          className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition active:scale-95 ${
+            showLyrics ? "border-neon/50 bg-neon/20 text-neon" : "border-white/15 bg-white/[0.07] text-white/75"
+          }`}
+        >
+          <FileText size={16} />
+        </button>
       </div>
 
-      {/* Large Centered Cover Artwork */}
-      <div className="relative z-10 mx-auto my-auto w-full max-w-[320px]">
-        <Cover
-          hue={p.current.hue}
-          coverUrl={p.current.coverUrl}
-          className={`aspect-square w-full rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 transition-transform duration-300 ${
-            p.playing ? "scale-100" : "scale-[0.94]"
-          }`}
-        />
+      {/* Center Stage: Cover Art OR Frosted Liquid Glass Lyrics / Notes Card */}
+      <div className="relative z-10 mx-auto my-auto w-full max-w-[330px]">
+        {showLyrics ? (
+          <div className="flex aspect-square w-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/65 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl">
+            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neon">
+                {parsed.isSynced ? "Synced Lyrics" : "Lyrics & Liner Notes"}
+              </span>
+              {p.current.genre && <span className="text-[10px] text-white/45">{p.current.genre}</span>}
+            </div>
+
+            {parsed.lines.length === 0 ? (
+              <div className="my-auto text-center text-xs leading-relaxed text-white/45">
+                No lyrics or liner notes added for this track yet.
+              </div>
+            ) : (
+              <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
+                {parsed.lines.map((line, i) => {
+                  const isActive = parsed.isSynced && i === activeLineIdx;
+                  return (
+                    <p
+                      key={i}
+                      onClick={() => {
+                        if (line.time !== null && p.duration) p.seek(line.time / p.duration);
+                      }}
+                      className={`text-sm leading-relaxed transition-all duration-300 ${
+                        parsed.isSynced
+                          ? isActive
+                            ? "scale-[1.02] font-bold text-white"
+                            : "cursor-pointer text-white/35 hover:text-white/65"
+                          : "font-medium text-white/85"
+                      }`}
+                    >
+                      {line.text}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <Cover
+            hue={p.current.hue}
+            coverUrl={p.current.coverUrl}
+            className={`aspect-square w-full rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 transition-transform duration-300 ${
+              p.playing ? "scale-100" : "scale-[0.94]"
+            }`}
+          />
+        )}
       </div>
-      {/* Bottom Track Info, Scrubber & Liquid Glass Controls */}
       <div className="relative z-10 space-y-5">
         <div>
           {p.current.releaseId && (
@@ -121,7 +194,6 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
           </div>
         </div>
 
-        {/* Interactive Ice Cyan Scrubber */}
         <div>
           <div
             className="group relative flex h-5 cursor-pointer items-center"
@@ -144,7 +216,6 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
           </div>
         </div>
 
-        {/* Dark Liquid Glass Transport Capsule */}
         <div className="flex items-center justify-between rounded-full border border-white/15 bg-zinc-900/70 px-6 py-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl">
           <button onClick={p.toggleShuffle} className={p.shuffle ? "text-neon" : "text-white/50 active:scale-95"}>
             <Shuffle size={18} />
@@ -167,7 +238,6 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
         </div>
       </div>
 
-      {/* Bottom Action Sheet when "..." is tapped */}
       {actionsOpen && (
         <div onClick={() => setActionsOpen(false)} className="fixed inset-0 z-50 flex items-end bg-black/60 p-3 backdrop-blur-sm">
           <div onClick={(e) => e.stopPropagation()} className="w-full rounded-3xl border border-white/15 bg-zinc-900/90 p-3 text-xs shadow-2xl backdrop-blur-2xl">

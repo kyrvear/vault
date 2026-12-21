@@ -4,6 +4,7 @@ import { BadgeCheck, Pencil, Play, Pause, ArrowLeft, Image as ImageIcon, X, Chec
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
+import Equalizer from "./Equalizer";
 import TrackMenu from "./TrackMenu";
 
 type ProfileData = {
@@ -267,7 +268,7 @@ export default function ArtistProfile() {
             return (
               <div key={t.id} onDoubleClick={() => play(t.id)} className={`group grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_4.5rem_3rem_auto] items-center gap-4 px-4 py-2.5 transition hover:bg-white/5 ${on ? "bg-white/5" : ""}`}>
                 <button onClick={() => play(t.id)} className="flex h-6 items-center justify-center text-xs text-white/50">
-                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : i + 1}</span>
+                  <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                   <span className="hidden text-neon group-hover:block">{on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}</span>
                 </button>
                 <div className="flex min-w-0 items-center gap-3">
@@ -307,7 +308,7 @@ export default function ArtistProfile() {
               return (
                 <div key={t.id} onDoubleClick={() => play(t.id, repostedTracks)} className={`group grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[1.5rem_1fr_4.5rem_3rem_auto] items-center gap-4 px-4 py-2.5 transition hover:bg-white/5 ${on ? "bg-white/5" : ""}`}>
                   <button onClick={() => play(t.id, repostedTracks)} className="flex h-6 items-center justify-center text-xs text-white/50">
-                    <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : i + 1}</span>
+                    <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                     <span className="hidden text-neon group-hover:block">{on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}</span>
                   </button>
                   <div className="flex min-w-0 items-center gap-3">

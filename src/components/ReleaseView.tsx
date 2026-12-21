@@ -4,6 +4,7 @@ import { ArrowLeft, Play, Pause, Heart, Clock, Trash2, Pencil, Lock, X, Check, I
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
+import Equalizer from "./Equalizer";
 import TrackMenu from "./TrackMenu";
 
 type ReleaseData = {
@@ -187,7 +188,7 @@ export default function ReleaseView() {
           return (
             <div key={t.id} onDoubleClick={() => play(t.id, relTracks)} className={`group grid grid-cols-[1.5rem_1fr_auto] sm:grid-cols-[2rem_1fr_4.5rem_1rem_3rem_auto] sm:grid-cols-[2rem_1fr_4.5rem_1rem_3rem_auto] items-center gap-4 px-4 py-3 transition hover:bg-white/5 ${on ? "bg-white/5" : ""}`}>
               <button onClick={() => play(t.id, relTracks)} className="flex h-6 items-center justify-center text-xs font-semibold text-white/50">
-                <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? "♪" : t.trackNumber || i + 1}</span>
+                <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : t.trackNumber || i + 1}</span>
                 <span className="hidden text-neon group-hover:block">
                   {on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
                 </span>

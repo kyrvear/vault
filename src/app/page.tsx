@@ -1,4 +1,5 @@
 import Sidebar from "@/components/Sidebar";
+import AmbientBackdrop from "@/components/AmbientBackdrop";
 import TopBar from "@/components/TopBar";
 import MainContent from "@/components/MainContent";
 import RightPanel from "@/components/RightPanel";
@@ -10,7 +11,8 @@ import ReleaseModal from "@/components/ReleaseModal";
 export default function Home() {
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-bg">
-      <div className="flex min-h-0 flex-1">
+      <AmbientBackdrop />
+      <div className="relative z-10 flex min-h-0 flex-1">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-5">
           <TopBar />
