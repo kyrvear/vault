@@ -1,0 +1,215 @@
+"use client";
+import { useState } from "react";
+import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check } from "lucide-react";
+import { usePlayer } from "./PlayerProvider";
+import Cover from "./Cover";
+
+const fmt = (s: number) =>
+  `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+export default function NowPlayingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const p = usePlayer();
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [showPlaylists, setShowPlaylists] = useState(false);
+  const [addedId, setAddedId] = useState<string | null>(null);
+
+  if (!open || !p.current) return null;
+
+  const pct = p.duration ? (p.time / p.duration) * 100 : 0;
+  const remaining = Math.max(0, (p.duration || 0) - p.time);
+  const isLiked = p.likedIds.has(p.current.id);
+
+  const handleAdd = async (playlistId: string) => {
+    const ok = await p.addToPlaylist(playlistId, p.current.id);
+    if (ok) {
+      setAddedId(playlistId);
+      setTimeout(() => {
+        setAddedId(null);
+        setActionsOpen(false);
+        setShowPlaylists(false);
+      }, 700);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-zinc-950 px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:hidden">
+      {/* Blurred Ambient Artwork Backdrop */}
+      {p.current.coverUrl ? (
+        <img
+          src={p.current.coverUrl}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-150"
+        />
+      ) : (
+        <div
+          className="pointer-events-none absolute inset-0 opacity-35 blur-3xl"
+          style={{ backgroundImage: `radial-gradient(circle at 50% 30%, hsl(${p.current.hue} 80% 45%), #09090b 75%)` }}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-zinc-950/60 to-black/90" />
+
+      {/* Top Bar */}
+      <div className="relative z-10 flex items-center justify-between">
+        <button
+          onClick={onClose}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-white/85 backdrop-blur-xl active:scale-95"
+        >
+          <ChevronDown size={20} />
+        </button>
+        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/55">Now Playing</span>
+        <div className="w-9" />
+      </div>
+
+      {/* Large Centered Cover Artwork */}
+      <div className="relative z-10 mx-auto my-auto w-full max-w-[320px]">
+        <Cover
+          hue={p.current.hue}
+          coverUrl={p.current.coverUrl}
+          className={`aspect-square w-full rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 transition-transform duration-300 ${
+            p.playing ? "scale-100" : "scale-[0.94]"
+          }`}
+        />
+      </div>
+      {/* Bottom Track Info, Scrubber & Liquid Glass Controls */}
+      <div className="relative z-10 space-y-5">
+        <div>
+          {p.current.releaseId && (
+            <button
+              onClick={() => {
+                p.setSelectedReleaseId(p.current.releaseId!);
+                onClose();
+              }}
+              className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-[11px] font-medium text-white/85 backdrop-blur-xl active:scale-95"
+            >
+              <Disc3 size={12} className="text-neon" /> {p.current.album}
+            </button>
+          )}
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-2xl font-bold tracking-tight text-white">{p.current.title}</h2>
+              <button
+                onClick={() => {
+                  p.setSelectedArtist(p.current.artist.split(",")[0].trim());
+                  onClose();
+                }}
+                className="mt-0.5 block truncate text-sm font-medium text-white/60 hover:text-neon"
+              >
+                {p.current.artist}
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              <button
+                onClick={() => p.toggleLike(p.current.id)}
+                className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-xl transition active:scale-95 ${
+                  isLiked ? "border-neon/40 bg-neon/15 text-neon" : "border-white/15 bg-white/[0.07] text-white/75"
+                }`}
+              >
+                <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+              </button>
+
+              <button
+                onClick={() => { setActionsOpen(!actionsOpen); setShowPlaylists(false); }}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-white/[0.07] text-white/85 backdrop-blur-xl active:scale-95"
+              >
+                <MoreHorizontal size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Ice Cyan Scrubber */}
+        <div>
+          <div
+            className="group relative flex h-5 cursor-pointer items-center"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              p.seek((e.clientX - r.left) / r.width);
+            }}
+          >
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-neon shadow-[0_0_12px_#38bdf8]" style={{ width: `${pct}%` }} />
+            </div>
+            <div
+              className="absolute h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-white shadow-md"
+              style={{ left: `${pct}%` }}
+            />
+          </div>
+          <div className="flex justify-between text-[11px] font-medium tabular-nums text-white/50">
+            <span>{fmt(p.time)}</span>
+            <span>-{fmt(remaining)}</span>
+          </div>
+        </div>
+
+        {/* Dark Liquid Glass Transport Capsule */}
+        <div className="flex items-center justify-between rounded-full border border-white/15 bg-zinc-900/70 px-6 py-3.5 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl">
+          <button onClick={p.toggleShuffle} className={p.shuffle ? "text-neon" : "text-white/50 active:scale-95"}>
+            <Shuffle size={18} />
+          </button>
+          <button onClick={p.prev} className="text-white active:scale-95">
+            <SkipBack size={26} fill="currentColor" />
+          </button>
+          <button
+            onClick={p.toggle}
+            className="flex h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-lg active:scale-95"
+          >
+            {p.playing ? <Pause size={26} fill="currentColor" /> : <Play size={26} fill="currentColor" className="ml-0.5" />}
+          </button>
+          <button onClick={p.next} className="text-white active:scale-95">
+            <SkipForward size={26} fill="currentColor" />
+          </button>
+          <button onClick={p.toggleRepeat} className={p.repeat ? "text-neon" : "text-white/50 active:scale-95"}>
+            <Repeat size={18} />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Action Sheet when "..." is tapped */}
+      {actionsOpen && (
+        <div onClick={() => setActionsOpen(false)} className="fixed inset-0 z-50 flex items-end bg-black/60 p-3 backdrop-blur-sm">
+          <div onClick={(e) => e.stopPropagation()} className="w-full rounded-3xl border border-white/15 bg-zinc-900/90 p-3 text-xs shadow-2xl backdrop-blur-2xl">
+            {p.currentUserId && (
+              <div>
+                <button
+                  onClick={() => setShowPlaylists(!showPlaylists)}
+                  className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left font-medium text-white hover:bg-white/10"
+                >
+                  <ListPlus size={16} className="text-neon" /> Add to playlist
+                </button>
+                {showPlaylists && (
+                  <div className="my-1 space-y-1 border-y border-white/10 py-1.5 pl-4">
+                    {p.playlists.map((pl) => (
+                      <button
+                        key={pl.id}
+                        onClick={() => handleAdd(pl.id)}
+                        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-white/80 hover:bg-white/10"
+                      >
+                        <span className="truncate">{pl.title}</span>
+                        {addedId === pl.id && <Check size={14} className="text-neon" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              onClick={() => { p.copyShareLink({ track: p.current.id }); setActionsOpen(false); }}
+              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left font-medium text-white hover:bg-white/10"
+            >
+              <Link2 size={16} className="text-neon" /> Copy share link
+            </button>
+
+            <button
+              onClick={() => { p.setSelectedArtist(p.current.artist.split(",")[0].trim()); setActionsOpen(false); onClose(); }}
+              className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left font-medium text-white hover:bg-white/10"
+            >
+              <Mic2 size={16} className="text-neon" /> Go to Artist
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

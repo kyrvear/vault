@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Volume2, Heart, MoreHorizontal, ListPlus, Mic2, Disc3, Check } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
+import NowPlayingModal from "./NowPlayingModal";
 
 const fmt = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -10,6 +11,7 @@ const fmt = (s: number) =>
 export default function PlayerBar() {
   const p = usePlayer();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [showPlaylists, setShowPlaylists] = useState(false);
   const [addedId, setAddedId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -53,7 +55,7 @@ export default function PlayerBar() {
 
       {/* Apple Music-style Compact Mobile Glass Mini-Player */}
       <div className="flex items-center justify-between gap-3 px-3 py-2 sm:hidden">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div onClick={() => setNowPlayingOpen(true)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
           <Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-9 w-9 shrink-0 rounded-lg shadow-md" />
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-white">{p.current.title}</p>
@@ -179,6 +181,7 @@ export default function PlayerBar() {
           </div>
         </div>
       </div>
+      <NowPlayingModal open={nowPlayingOpen} onClose={() => setNowPlayingOpen(false)} />
     </footer>
   );
 }
