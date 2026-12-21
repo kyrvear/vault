@@ -125,68 +125,71 @@ export default function ReleaseView() {
   };
   return (
     <section className="relative min-w-0 space-y-6">
-      {/* Immersive Blurred Cover Wash Behind the Album Header */}
-      <div className="pointer-events-none absolute -inset-x-6 top-0 z-0 h-[420px] overflow-hidden rounded-t-3xl">
-        {release.cover_url ? (
-          <img
-            src={release.cover_url}
-            alt=""
-            className="h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-200"
-          />
-        ) : (
-          <div
-            className="h-full w-full opacity-40 blur-3xl"
-            style={{ backgroundImage: `radial-gradient(circle at 50% 25%, hsl(${release.hue} 85% 45%), transparent 70%)` }}
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg/65 to-bg" />
-      </div>
-
-      {/* Top Back Button */}
-      <div className="relative z-10 flex items-center justify-between">
+      {/* Desktop Top Back Button */}
+      <div className="hidden items-center justify-between sm:flex">
         <button
           onClick={() => setSelectedReleaseId(null)}
           className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
         >
           <ArrowLeft size={14} /> Back
         </button>
+      </div>
 
-        <div className="flex items-center gap-2 sm:hidden">
+      {/* Mobile Full-Bleed Top Artwork Fade (Cloud 9 / GUTS style) */}
+      <div className="relative -mx-4 -mt-4 sm:hidden">
+        <div className="relative aspect-square w-full overflow-hidden">
+          <Cover
+            hue={release.hue}
+            coverUrl={release.cover_url || undefined}
+            className="h-full w-full rounded-none object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-bg" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
+        </div>
+
+        {/* Overlaid Top Glass Controls */}
+        <div className="absolute inset-x-4 top-3 flex items-center justify-between">
           <button
-            onClick={() => copyShareLink({ release: release.id })}
-            title="Share release"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/85 backdrop-blur-xl active:scale-95"
+            onClick={() => setSelectedReleaseId(null)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl active:scale-95"
           >
-            <Share2 size={14} />
+            <ArrowLeft size={17} />
           </button>
-          {isOwner && (
+          <div className="flex items-center gap-2">
             <button
-              onClick={handleDeleteRelease}
-              title={`Delete ${release.release_type}`}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/75 backdrop-blur-xl active:scale-95"
+              onClick={() => copyShareLink({ release: release.id })}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl active:scale-95"
             >
-              <Trash2 size={14} />
+              <Share2 size={15} />
             </button>
-          )}
+            {isOwner && (
+              <button
+                onClick={handleDeleteRelease}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/85 backdrop-blur-xl active:scale-95"
+              >
+                <Trash2 size={15} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Immersive Editorial Header (Centered on Mobile, Side-by-Side on Desktop) */}
-      <div className="relative z-10 flex flex-col items-center text-center sm:flex-row sm:items-end sm:gap-7 sm:text-left">
+      {/* Editorial Album Info & Controls */}
+      <div className="relative z-10 -mt-12 flex flex-col items-center text-center sm:mt-0 sm:flex-row sm:items-end sm:gap-7 sm:text-left">
         <Cover
           hue={release.hue}
           coverUrl={release.cover_url || undefined}
-          className="h-56 w-56 shrink-0 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 sm:h-48 sm:w-48"
+          className="hidden h-52 w-52 shrink-0 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 sm:block"
         />
 
-        <div className="mt-5 min-w-0 flex-1 sm:mt-0">
+        <div className="min-w-0 flex-1">
           <span className="inline-block rounded-md border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white/80 backdrop-blur-md">
             {release.release_type}
           </span>
           <h1 className="mt-2 truncate text-2xl font-bold tracking-tight text-white sm:text-4xl">
             {release.title}
           </h1>
-          <p className="mt-1 text-sm font-medium text-white/80">
+          <p className="mt-1 text-sm font-medium text-white/85">
             <button
               onClick={() => setSelectedArtist(release.artist.split(",")[0].trim())}
               className="hover:text-neon hover:underline"
@@ -194,22 +197,21 @@ export default function ReleaseView() {
               {release.artist}
             </button>
           </p>
-          <p className="mt-1 text-xs text-white/50">
+          <p className="mt-1 text-xs text-white/55">
             {release.genre} • {releaseTracks.length} {releaseTracks.length === 1 ? "track" : "tracks"}
           </p>
 
-          {/* Action Pill Row */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:justify-start">
             <button
               onClick={handlePlayAll}
-              className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg transition hover:scale-[1.02] hover:bg-white/90 active:scale-95"
+              className="flex items-center gap-2 rounded-full bg-white px-7 py-2.5 text-xs font-bold text-black shadow-lg transition hover:scale-[1.02] hover:bg-white/90 active:scale-95"
             >
               {isPlayingRelease ? <><Pause size={15} fill="currentColor" /> Pause</> : <><Play size={15} fill="currentColor" /> Play</>}
             </button>
 
             <button
               onClick={handleShufflePlay}
-              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-5 py-2.5 text-xs font-semibold text-white backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
+              className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-6 py-2.5 text-xs font-semibold text-white backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
             >
               <Shuffle size={14} className="text-neon" /> Shuffle
             </button>
@@ -247,7 +249,6 @@ export default function ReleaseView() {
           </div>
         </div>
       </div>
-
       {/* Borderless Editorial Tracklist */}
       <div className="relative z-10 divide-y divide-white/[0.06] border-t border-white/[0.08]">
         {releaseTracks.map((t, i) => {
@@ -286,6 +287,7 @@ export default function ReleaseView() {
           );
         })}
       </div>
+
       {editOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
           <form onSubmit={handleSaveEdit} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950 p-6 shadow-2xl">

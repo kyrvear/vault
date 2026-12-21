@@ -1,32 +1,50 @@
 "use client";
+import { useEffect, useState } from "react";
 import { usePlayer } from "./PlayerProvider";
+import { supabase } from "@/lib/supabase";
 
 export default function AmbientBackdrop() {
-  const { current, playing } = usePlayer();
-  if (!current) return null;
+  const { current, playing, selectedReleaseId } = usePlayer();
+  const [releaseVisual, setReleaseVisual] = useState<{ cover_url?: string | null; hue: number } | null>(null);
+
+  useEffect(() => {
+    if (!selectedReleaseId) {
+      setReleaseVisual(null);
+      return;
+    }
+    supabase.from("releases").select("cover_url, hue").eq("id", selectedReleaseId).maybeSingle().then(({ data }) => {
+      if (data) setReleaseVisual(data);
+    });
+  }, [selectedReleaseId]);
+
+  const coverUrl = releaseVisual ? releaseVisual.cover_url : current?.coverUrl;
+  const hue = releaseVisual ? releaseVisual.hue : current?.hue ?? 280;
+  const active = Boolean(releaseVisual) || playing;
+
+  if (!releaseVisual && !current) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[520px] overflow-hidden">
-      {current.coverUrl ? (
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[560px] overflow-hidden">
+      {coverUrl ? (
         <img
-          key={current.coverUrl}
-          src={current.coverUrl}
+          key={coverUrl}
+          src={coverUrl}
           alt=""
-          className={`h-full w-full scale-150 object-cover blur-3xl saturate-200 transition-opacity duration-1000 ${
-            playing ? "opacity-[0.28]" : "opacity-[0.14]"
+          className={`h-full w-full scale-150 object-cover blur-3xl saturate-200 transition-opacity duration-700 ${
+            releaseVisual ? "opacity-40" : active ? "opacity-[0.26]" : "opacity-[0.14]"
           }`}
         />
       ) : (
         <div
-          className={`h-full w-full blur-3xl transition-opacity duration-1000 ${
-            playing ? "opacity-35" : "opacity-15"
+          className={`h-full w-full blur-3xl transition-opacity duration-700 ${
+            releaseVisual ? "opacity-45" : active ? "opacity-35" : "opacity-15"
           }`}
           style={{
-            backgroundImage: `radial-gradient(circle at 35% 15%, hsl(${current.hue} 85% 50%), transparent 70%)`,
+            backgroundImage: `radial-gradient(circle at 40% 15%, hsl(${hue} 85% 48%), transparent 72%)`,
           }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-bg/20 via-bg/65 to-bg" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-bg/65 to-bg" />
     </div>
   );
 }
