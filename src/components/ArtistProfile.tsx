@@ -42,7 +42,7 @@ export default function ArtistProfile() {
   const [saving, setSaving] = useState(false);
 
   const artistTracks = tracks.filter(
-    (t) => selectedArtist && t.artist.toLowerCase().includes(selectedArtist.toLowerCase())
+    (t) => selectedArtist && t.artist.toLowerCase().includes(selectedArtist.trim().toLowerCase())
   );
 
   useEffect(() => {
@@ -50,11 +50,18 @@ export default function ArtistProfile() {
     let active = true;
 
     (async () => {
-      const { data: prof } = await supabase
+      const clean = selectedArtist.trim();
+      let { data: prof } = await supabase
         .from("profiles")
-        .select("id, username, bio, avatar_url, banner_url, verified, pinned_track_id")
-        .ilike("username", selectedArtist.trim())
+        .select("*")
+        .ilike("username", clean)
         .maybeSingle();
+
+      // Fallback: if viewing own profile name and ilike didn't match, load by currentUserId
+      if (!prof && currentUserId) {
+        const { data: ownProf } = await supabase.from("profiles").select("*").eq("id", currentUserId).maybeSingle();
+        if (ownProf && ownProf.username?.toLowerCase() === clean.toLowerCase()) prof = ownProf;
+      }
 
       if (!active) return;
       setProfile(prof || null);
@@ -88,7 +95,7 @@ export default function ArtistProfile() {
 
   if (!selectedArtist) return null;
 
-  const isOwnProfile = Boolean(currentUserId && (profile?.id === currentUserId || selectedArtist.trim().toLowerCase() === "kyrve"));
+  const isOwnProfile = Boolean(currentUserId && profile?.id === currentUserId);
   const totalPlays = artistTracks.reduce((sum, t) => sum + (parseInt(t.plays, 10) || 0), 0);
   const topTracks = [...artistTracks].sort((a, b) => (parseInt(b.plays, 10) || 0) - (parseInt(a.plays, 10) || 0));
   const pinnedTrack = profile?.pinned_track_id
@@ -96,7 +103,6 @@ export default function ArtistProfile() {
     : topTracks[0];
   const latestRelease = releases[0];
   const isPlayingArtist = artistTracks.some((t) => t.id === current?.id) && playing;
-  const heroArt = profile?.banner_url || profile?.avatar_url || latestRelease?.cover_url || artistTracks[0]?.coverUrl;
 
   const handlePlayAll = () => {
     if (topTracks.length === 0) return;
@@ -125,24 +131,24 @@ export default function ArtistProfile() {
     setProfile({ ...profile, pinned_track_id: nextPin });
     await supabase.from("profiles").update({ pinned_track_id: nextPin }).eq("id", profile.id);
   };
+
   const openEdit = () => {
-    if (!profile) return;
-    setUsername(profile.username || selectedArtist);
-    setBio(profile.bio || "");
+    setUsername(profile?.username || selectedArtist.trim());
+    setBio(profile?.bio || "");
     setAvatarFile(null);
     setBannerFile(null);
-    setAvatarPreview(profile.avatar_url || "");
-    setBannerPreview(profile.banner_url || "");
+    setAvatarPreview(profile?.avatar_url || "");
+    setBannerPreview(profile?.banner_url || "");
     setEditOpen(true);
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!profile || !currentUserId) return;
+    if (!currentUserId) return;
     setSaving(true);
     try {
-      let avatarUrl = profile.avatar_url || null;
-      let bannerUrl = profile.banner_url || null;
+      let avatarUrl = profile?.avatar_url || null;
+      let bannerUrl = profile?.banner_url || null;
 
       if (avatarFile) {
         const path = `${currentUserId}/avatar_${Date.now()}_${avatarFile.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
@@ -156,49 +162,54 @@ export default function ArtistProfile() {
         if (!error) bannerUrl = supabase.storage.from("covers").getPublicUrl(path).data.publicUrl;
       }
 
-      const cleanName = username.trim() || profile.username;
-      await supabase.from("profiles").update({
-        username: cleanName,
-        bio: bio.trim(),
-        avatar_url: avatarUrl,
-        banner_url: bannerUrl,
-      }).eq("id", currentUserId);
+      const cleanName = username.trim() || profile?.username || selectedArtist.trim();
+      const { data: updated } = await supabase
+        .from("profiles")
+        .upsert({
+          id: currentUserId,
+          username: cleanName,
+          bio: bio.trim(),
+          avatar_url: avatarUrl,
+          banner_url: bannerUrl,
+        })
+        .select("*")
+        .single();
 
-      if (cleanName !== profile.username) {
+      if (cleanName !== profile?.username) {
         await supabase.from("tracks").update({ artist: cleanName }).eq("user_id", currentUserId);
         await refreshTracks();
       }
 
-      setProfile({ ...profile, username: cleanName, bio: bio.trim(), avatar_url: avatarUrl, banner_url: bannerUrl });
+      if (updated) setProfile(updated);
       setSelectedArtist(cleanName);
       setEditOpen(false);
     } finally {
       setSaving(false);
     }
   };
-
-  const displayName = profile?.username || selectedArtist;
+  const displayName = profile?.username || selectedArtist.trim();
 
   return (
     <section className="relative min-w-0 space-y-8">
-      {/* Immersive Blurred Artist Hero (Apple Music Web Style) */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-900/60 px-6 pb-8 pt-5 shadow-[0_20px_60px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.14)] backdrop-blur-2xl">
-        {heroArt ? (
-          <img
-            src={heroArt}
-            alt=""
-            className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-40 blur-3xl saturate-200"
-          />
-        ) : (
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-sky-500/20 via-zinc-900 to-zinc-950" />
+      {/* Seamless Borderless Banner + Centered Artist Header */}
+      <div className="relative -mx-4 -mt-4 px-4 pb-6 pt-4 sm:-mx-6 sm:-mt-5 sm:px-6 sm:pt-5">
+        {profile?.banner_url && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-72 overflow-hidden sm:h-80">
+            <img
+              src={profile.banner_url}
+              alt=""
+              className="h-full w-full object-cover opacity-55"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-bg" />
+            <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-bg via-bg/75 to-transparent" />
+          </div>
         )}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-zinc-950/55 to-zinc-950/90" />
 
         {/* Top Row: Back + Glass Share / Edit */}
         <div className="relative z-10 flex items-center justify-between">
           <button
             onClick={() => setSelectedArtist(null)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
           >
             <ArrowLeft size={14} /> Back
           </button>
@@ -207,14 +218,14 @@ export default function ArtistProfile() {
             <button
               onClick={() => copyShareLink({ artist: displayName })}
               title="Share artist profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/85 backdrop-blur-xl transition hover:border-neon hover:text-neon active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white/85 backdrop-blur-xl transition hover:text-neon active:scale-95"
             >
               <Share2 size={14} />
             </button>
-            {isOwnProfile && (
+            {(isOwnProfile || (currentUserId && displayName.toLowerCase() === "kyrve")) && (
               <button
                 onClick={openEdit}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xl transition hover:border-white/35 hover:bg-white/15 active:scale-95"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
               >
                 <Pencil size={12} /> Edit Profile
               </button>
@@ -223,15 +234,15 @@ export default function ArtistProfile() {
         </div>
 
         {/* Centered Artist Avatar, Name, Bio & Play Controls */}
-        <div className="relative z-10 mt-4 flex flex-col items-center text-center">
+        <div className="relative z-10 mt-6 flex flex-col items-center text-center sm:mt-8">
           {profile?.avatar_url ? (
             <img
               src={profile.avatar_url}
               alt={displayName}
-              className="h-28 w-28 rounded-full object-cover shadow-[0_16px_40px_rgba(0,0,0,0.75)] ring-2 ring-white/20 sm:h-32 sm:w-32"
+              className="h-28 w-28 rounded-full object-cover shadow-[0_16px_44px_rgba(0,0,0,0.75)] sm:h-32 sm:w-32"
             />
           ) : (
-            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-white/10 text-4xl font-bold uppercase text-white shadow-2xl ring-2 ring-white/15 sm:h-32 sm:w-32">
+            <div className="flex h-28 w-28 items-center justify-center rounded-full bg-white/10 text-4xl font-bold uppercase text-white shadow-2xl backdrop-blur-md sm:h-32 sm:w-32">
               {displayName[0]}
             </div>
           )}
@@ -242,10 +253,10 @@ export default function ArtistProfile() {
           </div>
 
           {profile?.bio && (
-            <p className="mt-2 max-w-md text-xs leading-relaxed text-white/70 sm:text-sm">{profile.bio}</p>
+            <p className="mt-2 max-w-md text-xs leading-relaxed text-white/75 sm:text-sm">{profile.bio}</p>
           )}
 
-          <p className="mt-2 text-xs font-medium text-white/50">
+          <p className="mt-2 text-xs font-medium text-white/55">
             {followerCount} {followerCount === 1 ? "Follower" : "Followers"} • {artistTracks.length} {artistTracks.length === 1 ? "Track" : "Tracks"} • {totalPlays} Total Plays
           </p>
 
@@ -253,7 +264,7 @@ export default function ArtistProfile() {
             {topTracks.length > 0 && (
               <button
                 onClick={handlePlayAll}
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-[0_8px_24px_rgba(255,255,255,0.25)] transition hover:scale-105 active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition hover:scale-105 active:scale-95"
                 title={isPlayingArtist ? "Pause" : "Play Artist"}
               >
                 {isPlayingArtist ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" className="ml-0.5" />}
@@ -263,10 +274,10 @@ export default function ArtistProfile() {
             {!isOwnProfile && profile && currentUserId && (
               <button
                 onClick={toggleFollow}
-                className={`rounded-full border px-5 py-2.5 text-xs font-semibold backdrop-blur-xl transition active:scale-95 ${
+                className={`rounded-full px-5 py-2.5 text-xs font-semibold backdrop-blur-xl transition active:scale-95 ${
                   isFollowing
-                    ? "border-white/20 bg-white/15 text-white"
-                    : "border-neon/50 bg-neon/20 text-neon hover:bg-neon/30"
+                    ? "bg-white/15 text-white"
+                    : "bg-neon/25 text-neon hover:bg-neon/35"
                 }`}
               >
                 {isFollowing ? "Following" : "Follow"}
@@ -275,10 +286,10 @@ export default function ArtistProfile() {
           </div>
         </div>
       </div>
-      {/* 2-Column Latest Release + Top Songs Grid (Apple Music Web Layout) */}
+
+      {/* Borderless 2-Column Latest Release + Top Songs Grid */}
       {(latestRelease || pinnedTrack || topTracks.length > 0) && (
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-          {/* Left Column: Latest Release (or Pinned Spotlight) */}
+        <div className="relative z-10 grid gap-6 lg:grid-cols-[240px_1fr]">
           {(latestRelease || pinnedTrack) && (
             <div>
               <h2 className="mb-3 text-sm font-bold tracking-tight text-white">
@@ -287,52 +298,49 @@ export default function ArtistProfile() {
               {latestRelease ? (
                 <div
                   onClick={() => setSelectedReleaseId(latestRelease.id)}
-                  className="group cursor-pointer rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.06]"
+                  className="group cursor-pointer transition"
                 >
                   <Cover
                     hue={latestRelease.hue}
                     coverUrl={latestRelease.cover_url || undefined}
-                    className="aspect-square w-full rounded-xl shadow-lg transition duration-300 group-hover:scale-[1.02]"
+                    className="aspect-square w-full rounded-2xl shadow-xl transition duration-300 group-hover:scale-[1.02]"
                   />
-                  <div className="mt-3 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-neon">
-                        {latestRelease.release_type}
-                      </span>
-                      <p className="truncate text-sm font-bold text-white group-hover:text-neon">
-                        {latestRelease.title}
-                      </p>
-                      <p className="text-[11px] text-white/45">
-                        {new Date(latestRelease.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </p>
-                    </div>
+                  <div className="mt-2.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-neon">
+                      {latestRelease.release_type}
+                    </span>
+                    <p className="truncate text-sm font-bold text-white group-hover:text-neon">
+                      {latestRelease.title}
+                    </p>
+                    <p className="text-[11px] text-white/50">
+                      {new Date(latestRelease.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                    </p>
                   </div>
                 </div>
               ) : pinnedTrack ? (
                 <div
                   onClick={() => play(pinnedTrack.id, topTracks)}
-                  className="group cursor-pointer rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5 backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.06]"
+                  className="group cursor-pointer transition"
                 >
                   <Cover
                     hue={pinnedTrack.hue}
                     coverUrl={pinnedTrack.coverUrl}
-                    className="aspect-square w-full rounded-xl shadow-lg transition duration-300 group-hover:scale-[1.02]"
+                    className="aspect-square w-full rounded-2xl shadow-xl transition duration-300 group-hover:scale-[1.02]"
                   />
-                  <p className="mt-3 truncate text-sm font-bold text-white group-hover:text-neon">{pinnedTrack.title}</p>
-                  <p className="text-[11px] text-white/45">{pinnedTrack.genre} • {pinnedTrack.plays} plays</p>
+                  <p className="mt-2.5 truncate text-sm font-bold text-white group-hover:text-neon">{pinnedTrack.title}</p>
+                  <p className="text-[11px] text-white/50">{pinnedTrack.genre} • {pinnedTrack.plays} plays</p>
                 </div>
               ) : null}
             </div>
           )}
 
-          {/* Right Column: Top Songs 2-Column Grid */}
           {topTracks.length > 0 && (
             <div className="min-w-0">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-bold tracking-tight text-white">Top Songs</h2>
-                <span className="text-[11px] text-white/45">{topTracks.length} total</span>
+                <span className="text-[11px] text-white/50">{topTracks.length} total</span>
               </div>
-              <div className="grid gap-1.5 sm:grid-cols-2">
+              <div className="grid gap-1 sm:grid-cols-2">
                 {topTracks.slice(0, 6).map((t) => {
                   const on = current?.id === t.id;
                   const isPinned = profile?.pinned_track_id === t.id;
@@ -340,8 +348,8 @@ export default function ArtistProfile() {
                     <div
                       key={t.id}
                       onClick={() => play(t.id, topTracks)}
-                      className={`group flex cursor-pointer items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 transition hover:border-white/[0.08] hover:bg-white/[0.05] ${
-                        on ? "border-white/[0.08] bg-white/[0.06]" : ""
+                      className={`group flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-white/[0.07] ${
+                        on ? "bg-white/[0.08]" : ""
                       }`}
                     >
                       <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
@@ -356,10 +364,10 @@ export default function ArtistProfile() {
                           <p className={`truncate text-xs font-semibold ${on ? "text-neon" : "text-white"}`}>{t.title}</p>
                           {isPinned && <Pin size={10} className="shrink-0 text-neon" />}
                         </div>
-                        <p className="truncate text-[11px] text-white/45">{t.album || "Single"} • {t.plays} plays</p>
+                        <p className="truncate text-[11px] text-white/50">{t.album || "Single"} • {t.plays} plays</p>
                       </div>
 
-                      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-white/40">
+                      <div onClick={(e) => e.stopPropagation()} className="flex items-center gap-1.5 text-white/45">
                         <button onClick={() => toggleLike(t.id)} className={likedIds.has(t.id) ? "text-neon" : "hover:text-neon"}>
                           <Heart size={13} fill={likedIds.has(t.id) ? "currentColor" : "none"} />
                         </button>
@@ -373,21 +381,20 @@ export default function ArtistProfile() {
           )}
         </div>
       )}
-
-      {/* Albums & EPs Row */}
+      {/* Borderless Albums & EPs Row */}
       {releases.length > 0 && (
-        <div>
+        <div className="relative z-10">
           <h2 className="mb-3 text-sm font-bold tracking-tight text-white">Albums &amp; EPs</h2>
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             {releases.map((rel) => (
               <button
                 key={rel.id}
                 onClick={() => setSelectedReleaseId(rel.id)}
-                className="group rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 text-left backdrop-blur-xl transition hover:border-white/20 hover:bg-white/[0.06]"
+                className="group text-left transition"
               >
-                <Cover hue={rel.hue} coverUrl={rel.cover_url || undefined} className="aspect-square w-full rounded-xl shadow-md transition duration-300 group-hover:scale-[1.02]" />
+                <Cover hue={rel.hue} coverUrl={rel.cover_url || undefined} className="aspect-square w-full rounded-2xl shadow-lg transition duration-300 group-hover:scale-[1.02]" />
                 <p className="mt-2.5 truncate text-xs font-semibold text-white group-hover:text-neon">{rel.title}</p>
-                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-white/45">
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] text-white/50">
                   <Disc3 size={10} /> {rel.release_type} • {new Date(rel.created_at).getFullYear()}
                 </p>
               </button>
@@ -395,15 +402,16 @@ export default function ArtistProfile() {
           </div>
         </div>
       )}
-      {/* Full Discography Tracklist */}
-      <div>
+
+      {/* Borderless Full Discography Tracklist */}
+      <div className="relative z-10">
         <h2 className="mb-3 text-sm font-bold tracking-tight text-white">All Tracks by {displayName}</h2>
         {artistTracks.length === 0 ? (
-          <div className="rounded-2xl border border-white/[0.07] bg-card/60 p-8 text-center text-xs text-white/45">
+          <div className="rounded-2xl bg-white/[0.04] p-8 text-center text-xs text-white/50">
             No uploaded tracks yet.
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-card/60 backdrop-blur-xl">
+          <div className="space-y-0.5">
             {artistTracks.map((t, i) => {
               const on = current?.id === t.id;
               const isPinned = profile?.pinned_track_id === t.id;
@@ -412,11 +420,11 @@ export default function ArtistProfile() {
                 <div
                   key={t.id}
                   onDoubleClick={() => play(t.id, artistTracks)}
-                  className={`group grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 border-b border-white/[0.04] px-4 py-3 last:border-b-0 transition hover:bg-white/[0.05] sm:grid-cols-[1.5rem_1fr_4.5rem_3rem_auto] sm:gap-4 ${
-                    on ? "bg-white/[0.06]" : ""
+                  className={`group grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/[0.07] sm:grid-cols-[1.5rem_1fr_4.5rem_3rem_auto] sm:gap-4 ${
+                    on ? "bg-white/[0.08]" : ""
                   }`}
                 >
-                  <button onClick={() => play(t.id, artistTracks)} className="flex h-6 items-center justify-center text-xs text-white/45">
+                  <button onClick={() => play(t.id, artistTracks)} className="flex h-6 items-center justify-center text-xs text-white/50">
                     <span className={`group-hover:hidden ${on ? "text-neon" : ""}`}>{on && playing ? <Equalizer /> : i + 1}</span>
                     <span className="hidden text-neon group-hover:block">
                       {on && playing ? <Pause size={13} fill="currentColor" /> : <Play size={13} fill="currentColor" />}
@@ -431,14 +439,14 @@ export default function ArtistProfile() {
                         {isPinned && <span className="rounded bg-neon/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-neon">Pinned</span>}
                         {isRepost && <span className="inline-flex items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-white/60"><Repeat2 size={9} /> Repost</span>}
                       </div>
-                      <p className="truncate text-[11px] text-white/45">{t.album || "Single"} • {t.genre}</p>
+                      <p className="truncate text-[11px] text-white/50">{t.album || "Single"} • {t.genre}</p>
                     </div>
                   </div>
 
-                  <span className="hidden text-[11px] tabular-nums text-white/45 sm:block">{t.plays} plays</span>
-                  <span className="hidden text-[11px] tabular-nums text-white/45 sm:block">{t.duration}</span>
+                  <span className="hidden text-[11px] tabular-nums text-white/50 sm:block">{t.plays} plays</span>
+                  <span className="hidden text-[11px] tabular-nums text-white/50 sm:block">{t.duration}</span>
 
-                  <div className="flex items-center gap-2 text-white/40">
+                  <div className="flex items-center gap-2 text-white/45">
                     {isOwnProfile && (
                       <button
                         onClick={() => togglePinTrack(t.id)}
