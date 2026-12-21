@@ -57,7 +57,7 @@ export default function TopBar() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
               <AudioWaveform size={15} />
             </span>
-            <span className="text-sm font-bold tracking-tight">Vault.</span>
+            <span className="text-[20px] font-semibold tracking-[-0.04em] text-[#f5f5f7]">Vault.</span>
           </button>
 
           {/* Desktop/Tablet Filter Tabs */}

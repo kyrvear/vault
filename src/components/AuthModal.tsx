@@ -39,9 +39,6 @@ export default function AuthModal({ open, onClose }: { open: boolean; onClose: (
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-2xl border border-white/15 bg-card p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black">
-              <AudioWaveform size={15} />
-            </span>
             <h2 className="text-base font-bold">{isSignUp ? "Create your Vault." : "Sign in to Vault."}</h2>
           </div>
           <button type="button" onClick={onClose} className="text-white/50 hover:text-white">

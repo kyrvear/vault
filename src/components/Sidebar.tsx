@@ -24,7 +24,7 @@ export default function Sidebar() {
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black shadow-md">
           <AudioWaveform size={16} />
         </span>
-        <span className="text-base font-bold tracking-tight">Vault.</span>
+        <span className="text-[22px] font-semibold tracking-[-0.04em] text-[#f5f5f7]">Vault.</span>
       </div>
 
       <nav className="space-y-0.5">
