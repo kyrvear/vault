@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check, FileText } from "lucide-react";
+import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check, Quote } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
 
@@ -66,17 +66,19 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
         <img
           src={p.current.coverUrl}
           alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-150"
+          className={`pointer-events-none absolute inset-0 h-full w-full scale-150 object-cover blur-3xl saturate-200 transition-opacity duration-700 ${
+            showLyrics ? "opacity-45" : "opacity-35"
+          }`}
         />
       ) : (
         <div
-          className="pointer-events-none absolute inset-0 opacity-35 blur-3xl"
-          style={{ backgroundImage: `radial-gradient(circle at 50% 30%, hsl(${p.current.hue} 80% 45%), #09090b 75%)` }}
+          className="pointer-events-none absolute inset-0 opacity-40 blur-3xl"
+          style={{ backgroundImage: `radial-gradient(circle at 50% 30%, hsl(${p.current.hue} 85% 45%), #09090b 75%)` }}
         />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-zinc-950/60 to-black/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-zinc-950/60 to-black/90" />
 
-      {/* Top Bar with Lyrics / Notes Toggle */}
+      {/* Top Bar */}
       <div className="relative z-10 flex items-center justify-between">
         <button
           onClick={onClose}
@@ -84,59 +86,31 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
         >
           <ChevronDown size={20} />
         </button>
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/55">Now Playing</span>
+
+        <div className={`flex items-center gap-2 transition-all duration-300 ${showLyrics ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1 pointer-events-none"}`}>
+          <Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-6 w-6 rounded-md" />
+          <span className="max-w-[160px] truncate text-xs font-semibold text-white/90">{p.current.title}</span>
+        </div>
+
         <button
           onClick={() => setShowLyrics(!showLyrics)}
-          title="Lyrics & Liner Notes"
-          className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition active:scale-95 ${
+          title="Lyrics"
+          className={`flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-xl transition-all duration-300 active:scale-95 ${
             showLyrics ? "border-neon/50 bg-neon/20 text-neon" : "border-white/15 bg-white/[0.07] text-white/75"
           }`}
         >
-          <FileText size={16} />
+          <Quote size={15} />
         </button>
       </div>
 
-      {/* Center Stage: Cover Art OR Frosted Liquid Glass Lyrics / Notes Card */}
-      <div className="relative z-10 mx-auto my-auto w-full max-w-[330px]">
-        {showLyrics ? (
-          <div className="flex aspect-square w-full flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/65 p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl">
-            <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-neon">
-                {parsed.isSynced ? "Synced Lyrics" : "Lyrics & Liner Notes"}
-              </span>
-              {p.current.genre && <span className="text-[10px] text-white/45">{p.current.genre}</span>}
-            </div>
-
-            {parsed.lines.length === 0 ? (
-              <div className="my-auto text-center text-xs leading-relaxed text-white/45">
-                No lyrics or liner notes added for this track yet.
-              </div>
-            ) : (
-              <div className="flex-1 space-y-2.5 overflow-y-auto pr-1">
-                {parsed.lines.map((line, i) => {
-                  const isActive = parsed.isSynced && i === activeLineIdx;
-                  return (
-                    <p
-                      key={i}
-                      onClick={() => {
-                        if (line.time !== null && p.duration) p.seek(line.time / p.duration);
-                      }}
-                      className={`text-sm leading-relaxed transition-all duration-300 ${
-                        parsed.isSynced
-                          ? isActive
-                            ? "scale-[1.02] font-bold text-white"
-                            : "cursor-pointer text-white/35 hover:text-white/65"
-                          : "font-medium text-white/85"
-                      }`}
-                    >
-                      {line.text}
-                    </p>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        ) : (
+      {/* Animated Stage: Cover Art <-> Full-Bleed Feathered Lyrics */}
+      <div className="relative z-10 my-4 flex min-h-0 flex-1 items-center justify-center">
+        {/* Cover Art Layer */}
+        <div
+          className={`w-full max-w-[320px] transition-all duration-500 ease-out ${
+            showLyrics ? "pointer-events-none scale-90 opacity-0 blur-md" : "scale-100 opacity-100 blur-0"
+          }`}
+        >
           <Cover
             hue={p.current.hue}
             coverUrl={p.current.coverUrl}
@@ -144,10 +118,44 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
               p.playing ? "scale-100" : "scale-[0.94]"
             }`}
           />
-        )}
+        </div>
+
+        {/* Full-Bleed Lyrics Layer (No artificial gray box) */}
+        <div
+          className={`lyrics-mask absolute inset-0 flex flex-col justify-center overflow-y-auto px-1 py-8 transition-all duration-500 ease-out ${
+            showLyrics ? "scale-100 opacity-100 blur-0" : "pointer-events-none scale-105 opacity-0 blur-md"
+          }`}
+        >
+          {parsed.lines.length === 0 ? (
+            <p className="text-center text-sm font-medium text-white/40">No lyrics added yet.</p>
+          ) : (
+            <div className="my-auto space-y-4">
+              {parsed.lines.map((line, i) => {
+                const isActive = parsed.isSynced && i === activeLineIdx;
+                return (
+                  <p
+                    key={i}
+                    onClick={() => {
+                      if (line.time !== null && p.duration) p.seek(line.time / p.duration);
+                    }}
+                    className={`text-2xl font-bold leading-snug tracking-tight transition-all duration-300 ${
+                      parsed.isSynced
+                        ? isActive
+                          ? "scale-[1.02] text-white drop-shadow-[0_2px_16px_rgba(255,255,255,0.25)]"
+                          : "cursor-pointer text-white/30 hover:text-white/60"
+                        : "text-white/90"
+                    }`}
+                  >
+                    {line.text}
+                  </p>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
       <div className="relative z-10 space-y-5">
-        <div>
+        <div className={`transition-all duration-300 ${showLyrics ? "hidden" : "block"}`}>
           {p.current.releaseId && (
             <button
               onClick={() => {
