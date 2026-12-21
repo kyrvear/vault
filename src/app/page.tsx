@@ -16,7 +16,7 @@ export default function Home() {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 sm:pt-5">
           <TopBar />
-          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto pb-36 sm:pb-28 xl:grid-cols-[1fr_260px]">
+          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto overflow-x-hidden touch-pan-y pb-36 sm:pb-28 xl:grid-cols-[1fr_260px]">
             <MainContent />
             <RightPanel />
           </div>

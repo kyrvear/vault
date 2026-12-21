@@ -124,7 +124,7 @@ export default function ReleaseView() {
     setSelectedReleaseId(null);
   };
   return (
-    <section className="relative min-w-0 space-y-6">
+    <section className="relative w-full min-w-0 overflow-x-hidden space-y-6">
       {/* Top Back & Actions Bar */}
       <div className="relative z-10 flex items-center justify-between">
         <button
