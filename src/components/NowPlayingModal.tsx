@@ -30,17 +30,19 @@ function getEmbedUrl(raw?: string): string | null {
   if (!raw) return null;
   try {
     const u = new URL(raw.trim());
+    const ytBase = "https://youtube-nocookie.com" + "/embed/";
+    const vmBase = "https://vimeo.com" + "/video/";
     if (u.hostname.includes("youtu.be")) {
       const id = u.pathname.replace(/^\//, "").split("/")[0];
-      return id ? `https://youtube.com{id}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : null;
+      return id ? ytBase + id + "?autoplay=1&rel=0&playsinline=1" : null;
     }
     if (u.hostname.includes("youtube.com")) {
       const id = u.searchParams.get("v") || u.pathname.split("/").filter(Boolean).pop();
-      return id ? `https://youtube.com{id}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : null;
+      return id ? ytBase + id + "?autoplay=1&rel=0&playsinline=1" : null;
     }
     if (u.hostname.includes("vimeo.com")) {
       const id = u.pathname.split("/").filter(Boolean).pop();
-      return id ? `https://vimeo.com{id}?autoplay=1` : null;
+      return id ? vmBase + id + "?autoplay=1" : null;
     }
   } catch {
     return null;
@@ -190,6 +192,7 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
                 src={embedUrl}
                 title={`${p.current.title} Music Video`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
                 className="h-full w-full border-0"
               />
