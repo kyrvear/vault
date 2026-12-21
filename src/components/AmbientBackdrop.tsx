@@ -31,7 +31,7 @@ export default function AmbientBackdrop() {
           src={coverUrl}
           alt=""
           className={`h-full w-full scale-150 object-cover blur-3xl saturate-200 transition-opacity duration-700 ${
-            releaseVisual ? "opacity-40" : active ? "opacity-[0.26]" : "opacity-[0.14]"
+            releaseVisual ? "opacity-60 sm:opacity-40" : active ? "opacity-[0.26]" : "opacity-[0.14]"
           }`}
         />
       ) : (
@@ -44,7 +44,7 @@ export default function AmbientBackdrop() {
           }}
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/15 via-bg/65 to-bg" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-bg/50 to-bg" />
     </div>
   );
 }

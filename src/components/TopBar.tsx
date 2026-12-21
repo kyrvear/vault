@@ -9,7 +9,7 @@ import type { User } from "@supabase/supabase-js";
 const tabs = ["Discover", "Popular", "Latest", "Trending"];
 
 export default function TopBar() {
-  const { search, setSearch, activeTab, setActiveTab, setUploadOpen, setReleaseOpen, setSelectedArtist, selectedArtist } = usePlayer();
+  const { search, setSearch, activeTab, setActiveTab, setUploadOpen, setReleaseOpen, setSelectedArtist, selectedArtist , selectedReleaseId } = usePlayer();
   const [user, setUser] = useState<User | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
@@ -50,7 +50,7 @@ export default function TopBar() {
 
   return (
     <>
-      <header className="mb-4 space-y-2.5 sm:mb-5">
+      <header className={`${selectedReleaseId ? "hidden sm:block" : ""} mb-4 space-y-2.5 sm:mb-5`}>
         <div className="flex items-center gap-2 sm:gap-4">
           {/* Mobile Brand Logo */}
           <button onClick={() => setActiveTab("Discover")} className="flex items-center gap-1.5 lg:hidden">

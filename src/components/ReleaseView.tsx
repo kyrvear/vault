@@ -125,61 +125,39 @@ export default function ReleaseView() {
   };
   return (
     <section className="relative min-w-0 space-y-6">
-      {/* Desktop Top Back Button */}
-      <div className="hidden items-center justify-between sm:flex">
+      {/* Top Back & Actions Bar */}
+      <div className="relative z-10 flex items-center justify-between">
         <button
           onClick={() => setSelectedReleaseId(null)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/85 backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 text-xs font-medium text-white/90 backdrop-blur-xl transition hover:bg-white/15 active:scale-95"
         >
           <ArrowLeft size={14} /> Back
         </button>
-      </div>
 
-      {/* Mobile Full-Bleed Top Artwork Fade (Cloud 9 / GUTS style) */}
-      <div className="relative -mx-4 -mt-4 sm:hidden">
-        <div className="relative aspect-square w-full overflow-hidden">
-          <Cover
-            hue={release.hue}
-            coverUrl={release.cover_url || undefined}
-            className="h-full w-full rounded-none object-cover"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-bg" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
-        </div>
-
-        {/* Overlaid Top Glass Controls */}
-        <div className="absolute inset-x-4 top-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 sm:hidden">
           <button
-            onClick={() => setSelectedReleaseId(null)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl active:scale-95"
+            onClick={() => copyShareLink({ release: release.id })}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/90 backdrop-blur-xl active:scale-95"
           >
-            <ArrowLeft size={17} />
+            <Share2 size={14} />
           </button>
-          <div className="flex items-center gap-2">
+          {isOwner && (
             <button
-              onClick={() => copyShareLink({ release: release.id })}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl active:scale-95"
+              onClick={handleDeleteRelease}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-white/80 backdrop-blur-xl active:scale-95"
             >
-              <Share2 size={15} />
+              <Trash2 size={14} />
             </button>
-            {isOwner && (
-              <button
-                onClick={handleDeleteRelease}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/85 backdrop-blur-xl active:scale-95"
-              >
-                <Trash2 size={15} />
-              </button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
       {/* Editorial Album Info & Controls */}
-      <div className="relative z-10 -mt-12 flex flex-col items-center text-center sm:mt-0 sm:flex-row sm:items-end sm:gap-7 sm:text-left">
+      <div className="relative z-10 flex flex-col items-center text-center sm:flex-row sm:items-end sm:gap-7 sm:text-left">
         <Cover
           hue={release.hue}
           coverUrl={release.cover_url || undefined}
-          className="hidden h-52 w-52 shrink-0 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 sm:block"
+          className="mb-5 h-52 w-52 shrink-0 rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.75)] ring-1 ring-white/15 sm:mb-0"
         />
 
         <div className="min-w-0 flex-1">
