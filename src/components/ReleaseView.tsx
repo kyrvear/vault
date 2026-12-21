@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Play, Pause, Heart, Clock, Pencil, Trash2, Lock, X, Check, Image as ImageIcon, ArrowUp, ArrowDown, Share2, Shuffle } from "lucide-react";
+import { ArrowLeft, Play, Pause, Heart, Clock, Pencil, Trash2, Lock, X, Check, Image as ImageIcon, GripVertical, Share2, Shuffle } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 import Cover from "./Cover";
@@ -31,6 +31,8 @@ export default function ReleaseView() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState("");
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -77,12 +79,18 @@ export default function ReleaseView() {
     setEditOpen(true);
   };
 
-  const moveItem = (idx: number, dir: -1 | 1) => {
-    const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= orderedIds.length) return;
+  const handleDropReorder = (toIdx: number) => {
+    if (dragIdx === null || dragIdx === toIdx) {
+      setDragIdx(null);
+      setOverIdx(null);
+      return;
+    }
     const copy = [...orderedIds];
-    [copy[idx], copy[nextIdx]] = [copy[nextIdx], copy[idx]];
+    const [moved] = copy.splice(dragIdx, 1);
+    copy.splice(toIdx, 0, moved);
     setOrderedIds(copy);
+    setDragIdx(null);
+    setOverIdx(null);
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
@@ -292,21 +300,32 @@ export default function ReleaseView() {
               </div>
 
               <div className="border-t border-white/10 pt-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Track Order</p>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-white/45">Track Order • Drag ≡ to reorder</p>
                 <div className="space-y-1.5">
                   {orderedIds.map((tid, idx) => {
                     const trk = releaseTracks.find((t) => t.id === tid);
                     if (!trk) return null;
                     return (
-                      <div key={tid} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-card px-3 py-2 text-xs">
+                      <div
+                        key={tid}
+                        draggable
+                        onDragStart={() => setDragIdx(idx)}
+                        onDragOver={(e) => { e.preventDefault(); setOverIdx(idx); }}
+                        onDrop={(e) => { e.preventDefault(); handleDropReorder(idx); }}
+                        onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}
+                        className={`flex cursor-grab items-center gap-2.5 rounded-xl border px-3 py-2 text-xs transition active:cursor-grabbing ${
+                          dragIdx === idx
+                            ? "opacity-40 border-white/15 bg-white/10"
+                            : overIdx === idx
+                            ? "border-neon/50 bg-neon/10"
+                            : "border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        <GripVertical size={14} className="shrink-0 text-white/35" />
                         <span className="truncate font-medium">
                           <span className="mr-2 text-white/40">{idx + 1}.</span>
                           {trk.title}
                         </span>
-                        <div className="flex items-center gap-1">
-                          <button type="button" onClick={() => moveItem(idx, -1)} className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"><ArrowUp size={13} /></button>
-                          <button type="button" onClick={() => moveItem(idx, 1)} className="rounded p-1 text-white/60 hover:bg-white/10 hover:text-white"><ArrowDown size={13} /></button>
-                        </div>
                       </div>
                     );
                   })}

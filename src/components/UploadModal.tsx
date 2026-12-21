@@ -37,6 +37,7 @@ export default function UploadModal() {
   const [coverPreview, setCoverPreview] = useState("");
   const [hue, setHue] = useState(280);
   const [saving, setSaving] = useState(false);
+  const [draggingAudio, setDraggingAudio] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function UploadModal() {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl">
-      <form onSubmit={handleSubmit} className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-bg shadow-2xl">
+      <form onSubmit={handleSubmit} className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/80 shadow-[0_24px_80px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="flex h-6 w-6 items-center justify-center rounded-md bg-neon text-black">
@@ -172,9 +173,23 @@ export default function UploadModal() {
             {error && <p className="rounded-xl bg-red-500/15 px-4 py-2.5 text-xs text-red-400">{error}</p>}
 
             {!editingTrack && !file && (
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-neon/40 bg-neon/5 p-6 text-center hover:border-neon">
+              <label
+                onDragOver={(e) => { e.preventDefault(); setDraggingAudio(true); }}
+                onDragLeave={() => setDraggingAudio(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingAudio(false);
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) handleAudio(dropped);
+                }}
+                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${
+                  draggingAudio
+                    ? "scale-[1.01] border-neon bg-neon/15 shadow-[0_0_25px_rgba(56,189,248,0.25)]"
+                    : "border-white/20 bg-white/[0.03] hover:border-neon hover:bg-white/[0.06]"
+                }`}
+              >
                 <Music size={26} className="mb-2 text-neon" />
-                <span className="text-xs font-bold">Select your audio file to begin</span>
+                <span className="text-xs font-bold">Drag & drop or select your audio file</span>
                 <span className="mt-1 text-[11px] text-white/50">Supports MP3, WAV, FLAC, M4A</span>
                 <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" className="hidden" onChange={(e) => handleAudio(e.target.files?.[0] || null)} />
               </label>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { X, Disc3, Image as ImageIcon, Plus, Trash2, ArrowUp, ArrowDown, Upload } from "lucide-react";
+import { X, Disc3, Image as ImageIcon, Plus, Trash2, GripVertical, Upload } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import { supabase } from "@/lib/supabase";
 
@@ -35,6 +35,9 @@ export default function ReleaseModal() {
   const [coverPreview, setCoverPreview] = useState("");
   const [hue, setHue] = useState(210);
   const [drafts, setDrafts] = useState<DraftTrack[]>([]);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,7 +53,7 @@ export default function ReleaseModal() {
 
   const releaseType = getReleaseType(drafts.length);
 
-  const handleAddFiles = async (files: FileList | null) => {
+  const handleAddFiles = async (files: FileList | File[] | null) => {
     if (!files) return;
     const added: DraftTrack[] = [];
     for (const f of Array.from(files)) {
@@ -66,14 +69,19 @@ export default function ReleaseModal() {
     setDrafts((prev) => [...prev, ...added]);
   };
 
-  const move = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= drafts.length) return;
+  const handleDropReorder = (toIdx: number) => {
+    if (dragIdx === null || dragIdx === toIdx) {
+      setDragIdx(null);
+      setOverIdx(null);
+      return;
+    }
     const copy = [...drafts];
-    [copy[idx], copy[target]] = [copy[target], copy[idx]];
+    const [moved] = copy.splice(dragIdx, 1);
+    copy.splice(toIdx, 0, moved);
     setDrafts(copy);
+    setDragIdx(null);
+    setOverIdx(null);
   };
-
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !artist.trim() || drafts.length === 0 || !currentUserId) return;
@@ -135,12 +143,13 @@ export default function ReleaseModal() {
       setPublishing(false);
     }
   };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl">
-      <form onSubmit={handlePublish} className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-bg shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-6 py-4">
+      <form onSubmit={handlePublish} className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-zinc-900/80 shadow-[0_24px_80px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.16)] backdrop-blur-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.1] bg-white/[0.04] px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-white/[0.08] text-neon">
               <Disc3 size={16} />
             </span>
             <div>
@@ -161,7 +170,7 @@ export default function ReleaseModal() {
         <div className="grid flex-1 gap-8 overflow-y-auto p-6 md:grid-cols-[240px_1fr]">
           <div className="space-y-4">
             <label
-              className="group relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/15 bg-white/[0.03] backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.06] transition hover:border-neon"
+              className="group relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-white/15 bg-white/[0.03] transition hover:border-neon hover:bg-white/[0.06]"
               style={!coverPreview ? { backgroundImage: `linear-gradient(135deg,hsl(${hue} 75% 28%),#1a1528)` } : undefined}
             >
               {coverPreview ? (
@@ -183,7 +192,7 @@ export default function ReleaseModal() {
             </label>
 
             {!coverPreview && (
-              <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] p-3">
+              <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-3">
                 <div className="flex justify-between text-[11px] text-white/60">
                   <span>Cover Glow</span>
                   <span className="text-neon">{hue}°</span>
@@ -192,31 +201,40 @@ export default function ReleaseModal() {
               </div>
             )}
           </div>
-
           <div className="space-y-4">
             {error && <p className="rounded-xl bg-red-500/15 px-4 py-2.5 text-xs text-red-400">{error}</p>}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-white/80">{releaseType} Title <span className="text-neon">*</span></label>
-                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project name" className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
+                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project name" className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-xs outline-none transition focus:border-neon focus:bg-white/[0.07]" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-white/80">Artist <span className="text-neon">*</span></label>
-                <input required value={artist} onChange={(e) => setArtist(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
+                <input required value={artist} onChange={(e) => setArtist(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] px-4 py-2.5 text-xs outline-none transition focus:border-neon focus:bg-white/[0.07]" />
               </div>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-white/80">Genre</label>
-              <select value={genre} onChange={(e) => setGenre(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-3.5 py-2.5 text-xs outline-none focus:border-neon">
+              <select value={genre} onChange={(e) => setGenre(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2.5 text-xs outline-none transition focus:border-neon focus:bg-white/[0.07]">
                 {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
 
-            <div>
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDraggingFiles(true); }}
+              onDragLeave={() => setDraggingFiles(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDraggingFiles(false);
+                if (e.dataTransfer.files?.length) handleAddFiles(e.dataTransfer.files);
+              }}
+            >
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-xs font-semibold text-white/80">Tracklist ({drafts.length})</label>
+                <label className="text-xs font-semibold text-white/80">
+                  Tracklist ({drafts.length}) {drafts.length > 1 && <span className="ml-1.5 font-normal text-white/40">• Drag ≡ to reorder</span>}
+                </label>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-neon/15 px-3 py-1 text-[11px] font-bold text-neon hover:bg-neon/25">
                   <Plus size={12} /> Add Audio Files
                   <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
@@ -224,16 +242,43 @@ export default function ReleaseModal() {
               </div>
 
               {drafts.length === 0 ? (
-                <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-white/15 bg-card/50 p-6 text-center hover:border-neon">
+                <label
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-7 text-center transition ${
+                    draggingFiles
+                      ? "scale-[1.01] border-neon bg-neon/15 shadow-[0_0_25px_rgba(56,189,248,0.25)]"
+                      : "border-white/15 bg-white/[0.03] hover:border-neon hover:bg-white/[0.06]"
+                  }`}
+                >
                   <Plus size={22} className="mb-1 text-neon" />
-                  <span className="text-xs font-semibold">Select multiple MP3 or WAV files</span>
+                  <span className="text-xs font-semibold">Drag &amp; drop or select multiple audio files</span>
                   <span className="mt-1 text-[10px] text-white/45">Add 4+ for an EP, 7+ for an Album</span>
                   <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
                 </label>
               ) : (
-                <div className="space-y-2 rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07]/60 p-2.5">
+                <div
+                  className={`space-y-2 rounded-2xl border p-2.5 transition ${
+                    draggingFiles ? "border-neon bg-neon/10" : "border-white/[0.1] bg-white/[0.03]"
+                  }`}
+                >
                   {drafts.map((d, idx) => (
-                    <div key={d.id} className="flex items-center gap-2 rounded-lg bg-bg px-3 py-2">
+                    <div
+                      key={d.id}
+                      draggable
+                      onDragStart={() => setDragIdx(idx)}
+                      onDragOver={(e) => { e.preventDefault(); setOverIdx(idx); }}
+                      onDrop={(e) => { e.preventDefault(); handleDropReorder(idx); }}
+                      onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}
+                      className={`flex items-center gap-2 rounded-xl px-3 py-2 transition ${
+                        dragIdx === idx
+                          ? "opacity-40 bg-white/10"
+                          : overIdx === idx
+                          ? "border border-neon/50 bg-neon/10"
+                          : "bg-zinc-950/70 hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      <span className="cursor-grab text-white/35 hover:text-white active:cursor-grabbing" title="Drag to reorder">
+                        <GripVertical size={14} />
+                      </span>
                       <span className="w-5 text-xs font-bold text-white/40">{idx + 1}</span>
                       <input
                         value={d.title}
@@ -241,9 +286,9 @@ export default function ReleaseModal() {
                         className="min-w-0 flex-1 bg-transparent text-xs font-medium outline-none focus:text-neon"
                       />
                       <span className="text-[11px] tabular-nums text-white/40">{d.duration}</span>
-                      <button type="button" onClick={() => move(idx, -1)} disabled={idx === 0} className="text-white/40 hover:text-white disabled:opacity-20"><ArrowUp size={13} /></button>
-                      <button type="button" onClick={() => move(idx, 1)} disabled={idx === drafts.length - 1} className="text-white/40 hover:text-white disabled:opacity-20"><ArrowDown size={13} /></button>
-                      <button type="button" onClick={() => setDrafts((prev) => prev.filter((_, j) => j !== idx))} className="text-white/40 hover:text-red-400"><Trash2 size={13} /></button>
+                      <button type="button" onClick={() => setDrafts((prev) => prev.filter((_, j) => j !== idx))} className="text-white/40 hover:text-red-400">
+                        <Trash2 size={13} />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -252,9 +297,9 @@ export default function ReleaseModal() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-6 py-3.5">
-          <p className="text-[11px] text-white/45">Edit track titles and order before publishing.</p>
-          <button type="submit" disabled={!title.trim() || drafts.length === 0 || publishing} className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg transition hover:scale-[1.02] hover:bg-white/90 active:scale-95 hover:brightness-110 disabled:opacity-40">
+        <div className="flex items-center justify-between border-t border-white/[0.1] bg-white/[0.04] px-6 py-3.5">
+          <p className="text-[11px] text-white/45">Drag tracks by ≡ to reorder before publishing.</p>
+          <button type="submit" disabled={!title.trim() || drafts.length === 0 || publishing} className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg transition hover:scale-[1.02] hover:bg-white/90 active:scale-95 disabled:opacity-40">
             <Upload size={14} /> {publishing ? `Publishing ${releaseType}...` : `Publish ${releaseType}`}
           </button>
         </div>
