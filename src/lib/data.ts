@@ -16,6 +16,7 @@ export type Track = {
   hue: number;
   src: string;
   coverUrl?: string;
+  videoUrl?: string;
 };
 
 export const tracks: Track[] = [];

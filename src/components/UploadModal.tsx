@@ -28,6 +28,7 @@ export default function UploadModal() {
   const [genre, setGenre] = useState("Hip-Hop & Rap");
   const [tagsInput, setTagsInput] = useState("");
   const [description, setDescription] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [allowDownload, setAllowDownload] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -46,10 +47,11 @@ export default function UploadModal() {
     if (editingTrack) {
       setTitle(editingTrack.title); setArtist(editingTrack.artist); setGenre(editingTrack.genre || "Hip-Hop & Rap");
       setTagsInput((editingTrack.tags || []).join(", ")); setDescription(editingTrack.description || "");
+      setVideoUrl(editingTrack.videoUrl || "");
       setIsPublic(editingTrack.isPublic ?? true); setAllowDownload(editingTrack.allowDownload ?? false);
       setCoverPreview(editingTrack.coverUrl || ""); setAudioPreviewUrl(editingTrack.src); setHue(editingTrack.hue ?? 280);
     } else {
-      setTitle(""); setGenre("Hip-Hop & Rap"); setTagsInput(""); setDescription("");
+      setTitle(""); setGenre("Hip-Hop & Rap"); setTagsInput(""); setDescription(""); setVideoUrl("");
       setIsPublic(true); setAllowDownload(false); setCoverPreview(""); setAudioPreviewUrl("");
       supabase.auth.getUser().then(({ data }) => {
         setArtist(data.user?.user_metadata?.username || data.user?.email?.split("@")[0] || "");
@@ -93,7 +95,7 @@ export default function UploadModal() {
         coverUrl = supabase.storage.from("covers").getPublicUrl(coverPath).data.publicUrl;
       }
       const tags = tagsInput.split(",").map((t) => t.trim()).filter(Boolean);
-      const payload = { title: title.trim(), artist: artist.trim(), genre, tags, description: description.trim(), is_public: isPublic, allow_download: allowDownload, duration, hue, audio_url: audioUrl, cover_url: coverUrl };
+      const payload = { title: title.trim(), artist: artist.trim(), genre, tags, description: description.trim(), video_url: videoUrl.trim() || null, is_public: isPublic, allow_download: allowDownload, duration, hue, audio_url: audioUrl, cover_url: coverUrl };
       if (editingTrack) {
         const { error: dbErr } = await supabase.from("tracks").update(payload).eq("id", editingTrack.id);
         if (dbErr) throw dbErr;
@@ -221,6 +223,11 @@ export default function UploadModal() {
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-white/80">Description</label>
               <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe your track" className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-white/80">Music Video Link <span className="font-normal text-white/40">(Optional • YouTube or Vimeo)</span></label>
+              <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://youtube.com... or https://youtu.be..." className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
             </div>
 
             <div className="grid gap-3 pt-1 sm:grid-cols-2">

@@ -178,7 +178,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         releaseId: row.release_id || undefined, trackNumber: row.track_number || 1, genre: row.genre || "Hip-Hop & Rap",
         tags: row.tags || [], description: row.description || "", isPublic: row.is_public ?? true,
         allowDownload: row.allow_download ?? false, duration: row.duration || "0:00", plays: String(row.plays || 0),
-        hue: row.hue ?? 280, src: row.audio_url, coverUrl: row.cover_url || undefined,
+        hue: row.hue ?? 280, src: row.audio_url, coverUrl: row.cover_url || undefined, videoUrl: row.video_url || undefined,
       }));
       setTracks(mapped);
       setQueue((prev) => (prev.length === 0 ? mapped : prev));
