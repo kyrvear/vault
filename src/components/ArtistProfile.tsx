@@ -193,21 +193,7 @@ export default function ArtistProfile() {
     <section className="relative min-w-0 space-y-8">
       {/* Seamless Borderless Banner + Centered Artist Header */}
       <div className="relative -mx-4 -mt-4 px-4 pb-6 pt-4 sm:-mx-6 sm:-mt-5 sm:px-6 sm:pt-5">
-        {profile?.banner_url && (
-          <div
-            className="pointer-events-none absolute -inset-x-6 -top-6 h-80 overflow-hidden sm:h-96"
-            style={{
-              maskImage: "radial-gradient(ellipse 75% 70% at 50% 35%, black 20%, transparent 78%)",
-              WebkitMaskImage: "radial-gradient(ellipse 75% 70% at 50% 35%, black 20%, transparent 78%)",
-            }}
-          >
-            <img
-              src={profile.banner_url}
-              alt=""
-              className="h-full w-full scale-110 object-cover opacity-70 blur-md"
-            />
-          </div>
-        )}
+        
 
         {/* Top Row: Back + Glass Share / Edit */}
         <div className="relative z-10 flex items-center justify-between">

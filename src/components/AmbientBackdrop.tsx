@@ -47,6 +47,7 @@ export default function AmbientBackdrop() {
   const { current, playing, selectedReleaseId, selectedArtist } = usePlayer();
   const [releaseVisual, setReleaseVisual] = useState<{ cover_url?: string | null; hue: number } | null>(null);
   const [artistRgb, setArtistRgb] = useState<string | null>(null);
+  const [artistBanner, setArtistBanner] = useState<string | null>(null);
 
   useEffect(() => {
     if (!selectedReleaseId) { setReleaseVisual(null); return; }
@@ -56,10 +57,11 @@ export default function AmbientBackdrop() {
   }, [selectedReleaseId]);
 
   useEffect(() => {
-    if (!selectedArtist) { setArtistRgb(null); return; }
+    if (!selectedArtist) { setArtistRgb(null); setArtistBanner(null); return; }
     let active = true;
     supabase.from("profiles").select("*").ilike("username", selectedArtist.trim()).maybeSingle().then(async ({ data }) => {
       if (!active || !data) return;
+      setArtistBanner(data.banner_url || null);
       const sourceImg = data.banner_url || data.avatar_url;
       if (sourceImg) {
         const rgb = await extractDominantRgb(sourceImg);
@@ -75,11 +77,23 @@ export default function AmbientBackdrop() {
   if (selectedArtist && artistRgb) {
     return (
       <div
-        className="pointer-events-none fixed inset-0 z-0 transition-colors duration-700"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-colors duration-700"
         style={{
-          background: `radial-gradient(circle at 50% 18%, rgba(${artistRgb}, 0.62) 0%, rgba(${artistRgb}, 0.28) 45%, rgba(9, 9, 11, 0.96) 95%)`,
+          background: `radial-gradient(circle at 50% 22%, rgba(${artistRgb}, 0.58) 0%, rgba(${artistRgb}, 0.25) 48%, rgba(9, 9, 11, 0.96) 95%)`,
         }}
-      />
+      >
+        {artistBanner && (
+          <img
+            src={artistBanner}
+            alt=""
+            className="h-[460px] w-full scale-110 object-cover opacity-65 blur-xl"
+            style={{
+              maskImage: "radial-gradient(ellipse 52% 46% at 50% 36%, black 10%, transparent 72%)",
+              WebkitMaskImage: "radial-gradient(ellipse 52% 46% at 50% 36%, black 10%, transparent 72%)",
+            }}
+          />
+        )}
+      </div>
     );
   }
 
