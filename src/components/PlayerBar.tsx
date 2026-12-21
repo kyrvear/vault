@@ -42,9 +42,9 @@ export default function PlayerBar() {
     }
   };
   return (
-    <footer className="pointer-events-auto relative shrink-0 overflow-visible rounded-2xl border border-white/15 bg-zinc-900/65 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:border-t sm:border-white/10 sm:bg-card/85 sm:shadow-none">
+    <footer className="pointer-events-auto relative shrink-0 overflow-visible rounded-2xl border border-white/15 bg-zinc-900/65 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:mx-auto sm:w-full sm:max-w-4xl sm:rounded-full sm:border-white/15 sm:bg-zinc-900/65 sm:shadow-[0_12px_40px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.18)]">
       <div
-        className="absolute inset-x-3 top-0 h-[2px] cursor-pointer overflow-hidden rounded-full bg-white/10 hover:h-1 sm:inset-x-0 sm:-top-px sm:rounded-none"
+        className="absolute inset-x-3 top-0 h-[2px] cursor-pointer overflow-hidden rounded-full bg-white/10 hover:h-1 sm:inset-x-8 sm:top-0"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           p.seek((e.clientX - r.left) / r.width);
@@ -78,9 +78,9 @@ export default function PlayerBar() {
       </div>
 
       {/* Full Desktop Player Bar */}
-      <div className="hidden grid-cols-3 items-center px-6 py-3 sm:grid">
+      <div className="hidden grid-cols-3 items-center px-5 py-2.5 sm:grid">
         <div className="flex min-w-0 items-center gap-3">
-          <Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-10 w-10 shrink-0 rounded-lg" />
+          <button onClick={() => setNowPlayingOpen(true)} title="Full Screen Now Playing" className="group relative shrink-0 overflow-hidden rounded-full transition hover:scale-105 active:scale-95"><Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-10 w-10 rounded-full ring-1 ring-white/15" /></button>
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold">{p.current.title}</p>
             <button onClick={() => p.setSelectedArtist(p.current.artist.split(",")[0].trim())} className="block truncate text-[11px] text-white/50 hover:text-neon hover:underline">

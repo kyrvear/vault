@@ -16,7 +16,7 @@ export default function Home() {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col px-4 pt-4 sm:px-6 sm:pt-5">
           <TopBar />
-          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto pb-36 sm:pb-6 xl:grid-cols-[1fr_260px]">
+          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto pb-36 sm:pb-28 xl:grid-cols-[1fr_260px]">
             <MainContent />
             <RightPanel />
           </div>
@@ -24,7 +24,7 @@ export default function Home() {
       </div>
 
       {/* Floating Mobile Liquid Glass Dock + Desktop Player */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:static sm:p-0">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:left-60 sm:px-6 sm:pb-5">
         <PlayerBar />
         <MobileNav />
       </div>
