@@ -136,9 +136,9 @@ export default function ReleaseModal() {
     }
   };
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xl">
       <form onSubmit={handlePublish} className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-bg shadow-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 bg-card px-6 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-neon text-black">
               <Disc3 size={16} />
@@ -161,7 +161,7 @@ export default function ReleaseModal() {
         <div className="grid flex-1 gap-8 overflow-y-auto p-6 md:grid-cols-[240px_1fr]">
           <div className="space-y-4">
             <label
-              className="group relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/20 bg-card transition hover:border-neon"
+              className="group relative flex aspect-square w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-white/15 bg-white/[0.03] backdrop-blur-md transition hover:border-white/30 hover:bg-white/[0.06] transition hover:border-neon"
               style={!coverPreview ? { backgroundImage: `linear-gradient(135deg,hsl(${hue} 75% 28%),#1a1528)` } : undefined}
             >
               {coverPreview ? (
@@ -183,7 +183,7 @@ export default function ReleaseModal() {
             </label>
 
             {!coverPreview && (
-              <div className="rounded-xl border border-white/10 bg-card p-3">
+              <div className="rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] p-3">
                 <div className="flex justify-between text-[11px] text-white/60">
                   <span>Cover Glow</span>
                   <span className="text-neon">{hue}°</span>
@@ -199,17 +199,17 @@ export default function ReleaseModal() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-white/80">{releaseType} Title <span className="text-neon">*</span></label>
-                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project name" className="w-full rounded-xl border border-white/10 bg-card px-4 py-2.5 text-xs outline-none focus:border-neon" />
+                <input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project name" className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-white/80">Artist <span className="text-neon">*</span></label>
-                <input required value={artist} onChange={(e) => setArtist(e.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-4 py-2.5 text-xs outline-none focus:border-neon" />
+                <input required value={artist} onChange={(e) => setArtist(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-4 py-2.5 text-xs outline-none focus:border-neon" />
               </div>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-white/80">Genre</label>
-              <select value={genre} onChange={(e) => setGenre(e.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3.5 py-2.5 text-xs outline-none focus:border-neon">
+              <select value={genre} onChange={(e) => setGenre(e.target.value)} className="w-full rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-3.5 py-2.5 text-xs outline-none focus:border-neon">
                 {GENRES.map((g) => <option key={g} value={g}>{g}</option>)}
               </select>
             </div>
@@ -231,7 +231,7 @@ export default function ReleaseModal() {
                   <input type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,video/mp4" multiple className="hidden" onChange={(e) => handleAddFiles(e.target.files)} />
                 </label>
               ) : (
-                <div className="space-y-2 rounded-xl border border-white/10 bg-card/60 p-2.5">
+                <div className="space-y-2 rounded-xl border border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07]/60 p-2.5">
                   {drafts.map((d, idx) => (
                     <div key={d.id} className="flex items-center gap-2 rounded-lg bg-bg px-3 py-2">
                       <span className="w-5 text-xs font-bold text-white/40">{idx + 1}</span>
@@ -252,9 +252,9 @@ export default function ReleaseModal() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/10 bg-card px-6 py-3.5">
+        <div className="flex items-center justify-between border-t border-white/[0.1] bg-white/[0.04] backdrop-blur-md transition focus:border-white/30 focus:bg-white/[0.07] px-6 py-3.5">
           <p className="text-[11px] text-white/45">Edit track titles and order before publishing.</p>
-          <button type="submit" disabled={!title.trim() || drafts.length === 0 || publishing} className="flex items-center gap-2 rounded-full bg-neon px-6 py-2 text-xs font-bold text-black hover:brightness-110 disabled:opacity-40">
+          <button type="submit" disabled={!title.trim() || drafts.length === 0 || publishing} className="flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-xs font-bold text-black shadow-lg transition hover:scale-[1.02] hover:bg-white/90 active:scale-95 hover:brightness-110 disabled:opacity-40">
             <Upload size={14} /> {publishing ? `Publishing ${releaseType}...` : `Publish ${releaseType}`}
           </button>
         </div>
