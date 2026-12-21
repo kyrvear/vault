@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Volume2, Heart, MoreHorizontal, ListPlus, Mic2, Disc3, Check } from "lucide-react";
+import { Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Volume2, Heart, MoreHorizontal, ListPlus, Mic2, Disc3, Check, Waves } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
 import NowPlayingModal from "./NowPlayingModal";
@@ -142,7 +142,7 @@ export default function PlayerBar() {
             </button>
 
             {menuOpen && (
-              <div className="absolute bottom-9 right-0 z-50 w-48 rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 text-xs shadow-2xl backdrop-blur-xl">
+              <div className="absolute bottom-9 right-0 z-50 w-56 rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 text-xs shadow-2xl backdrop-blur-xl">
                 {p.currentUserId && (
                   <div>
                     <button
@@ -167,6 +167,25 @@ export default function PlayerBar() {
                     )}
                   </div>
                 )}
+
+                <div className="my-1 flex items-center justify-between rounded-lg px-2.5 py-1.5 text-white/85">
+                  <span className="flex items-center gap-1.5 text-[11px] font-medium">
+                    <Waves size={13} className="text-neon" /> Fade
+                  </span>
+                  <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.05] p-0.5">
+                    {[0, 3, 5, 8].map((sec) => (
+                      <button
+                        key={sec}
+                        onClick={() => p.setCrossfadeSec(sec)}
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                          p.crossfadeSec === sec ? "bg-white text-black" : "text-white/55 hover:text-white"
+                        }`}
+                      >
+                        {sec === 0 ? "Off" : `${sec}s`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
                 <button
                   onClick={() => {

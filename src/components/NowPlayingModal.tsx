@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check, Quote, Volume2, X } from "lucide-react";
+import { ChevronDown, Heart, MoreHorizontal, Shuffle, SkipBack, SkipForward, Repeat, Play, Pause, Disc3, ListPlus, Link2, Mic2, Check, Waves, Quote, Volume2, X } from "lucide-react";
 import { usePlayer } from "./PlayerProvider";
 import Cover from "./Cover";
 
@@ -304,6 +304,25 @@ export default function NowPlayingModal({ open, onClose }: { open: boolean; onCl
                 )}
               </div>
             )}
+
+            <div className="my-1 flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-white">
+              <span className="flex items-center gap-3 font-medium">
+                <Waves size={16} className="text-neon" /> Crossfade
+              </span>
+              <div className="flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] p-0.5">
+                {[0, 3, 5, 8].map((sec) => (
+                  <button
+                    key={sec}
+                    onClick={() => p.setCrossfadeSec(sec)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      p.crossfadeSec === sec ? "bg-white text-black" : "text-white/60 hover:text-white"
+                    }`}
+                  >
+                    {sec === 0 ? "Off" : `${sec}s`}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             <button
               onClick={() => { p.copyShareLink({ track: p.current.id }); setActionsOpen(false); }}

@@ -16,6 +16,7 @@ type Ctx = {
   time: number;
   duration: number;
   volume: number;
+  crossfadeSec: number;
   shuffle: boolean;
   repeat: boolean;
   search: string;
@@ -50,6 +51,7 @@ type Ctx = {
   prev: () => void;
   seek: (pct: number) => void;
   setVolume: (v: number) => void;
+  setCrossfadeSec: (sec: number) => void;
   toggleShuffle: () => void;
   toggleRepeat: () => void;
 };
@@ -63,7 +65,13 @@ export const usePlayer = () => {
 };
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
-  const audio = useRef<HTMLAudioElement>(null);
+  const deckA = useRef<HTMLAudioElement>(null);
+  const deckB = useRef<HTMLAudioElement>(null);
+  const activeDeckRef = useRef<"A" | "B">("A");
+  const fadingOutDeckRef = useRef<HTMLAudioElement | null>(null);
+  const fadeTimerRef = useRef<number | null>(null);
+  const crossfadeTriggeredRef = useRef(false);
+  const skipNormalLoadRef = useRef(false);
   const lastCountedId = useRef<string | null>(null);
   const handledDeepLink = useRef(false);
 
@@ -78,6 +86,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVol] = useState(0.8);
+  const [crossfadeSec, setCrossfadeSecState] = useState<number>(4);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState(false);
   const [search, setSearch] = useState("");
@@ -90,6 +99,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [playlists, setPlaylists] = useState<PlaylistItem[]>([]);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("vault_crossfade_sec");
+    if (saved !== null) setCrossfadeSecState(Number(saved));
+  }, []);
+
+  const setCrossfadeSec = (sec: number) => {
+    setCrossfadeSecState(sec);
+    if (typeof window !== "undefined") localStorage.setItem("vault_crossfade_sec", String(sec));
+  };
 
   const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(""), 2400); };
 
@@ -106,6 +126,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const activeList = queue.length > 0 ? queue : tracks;
   const current = activeList[index] || activeList[0];
 
+  const getActiveAudio = () => (activeDeckRef.current === "A" ? deckA.current : deckB.current);
+  const getStandbyAudio = () => (activeDeckRef.current === "A" ? deckB.current : deckA.current);
+
+  const stopAnyFade = useCallback(() => {
+    if (fadeTimerRef.current) {
+      window.clearInterval(fadeTimerRef.current);
+      fadeTimerRef.current = null;
+    }
+    if (fadingOutDeckRef.current) {
+      fadingOutDeckRef.current.pause();
+      fadingOutDeckRef.current.currentTime = 0;
+      fadingOutDeckRef.current = null;
+    }
+  }, []);
+
+  const countPlayOnce = useCallback((trackId: string) => {
+    if (lastCountedId.current === trackId) return;
+    lastCountedId.current = trackId;
+    supabase.rpc("increment_play", { track_uuid: trackId }).then(() => {
+      setTracks((prev) => prev.map((t) => (t.id === trackId ? { ...t, plays: String((parseInt(t.plays, 10) || 0) + 1) } : t)));
+      setQueue((prev) => prev.map((t) => (t.id === trackId ? { ...t, plays: String((parseInt(t.plays, 10) || 0) + 1) } : t)));
+    });
+  }, []);
   const refreshPlaylists = useCallback(async () => {
     if (!currentUserId) { setPlaylists([]); return; }
     const { data: own } = await supabase.from("playlists").select("*").eq("user_id", currentUserId).order("created_at", { ascending: true });
@@ -181,38 +224,107 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
   }, [tracks]);
 
+  const triggerCrossfadeToIndex = useCallback((nextIdx: number, fadeSeconds: number) => {
+    const nextTrack = activeList[nextIdx];
+    const outgoing = getActiveAudio();
+    const incoming = getStandbyAudio();
+    if (!nextTrack || !outgoing || !incoming) return;
+
+    stopAnyFade();
+    activeDeckRef.current = activeDeckRef.current === "A" ? "B" : "A";
+    fadingOutDeckRef.current = outgoing;
+    skipNormalLoadRef.current = true;
+    crossfadeTriggeredRef.current = false;
+    lastCountedId.current = null;
+
+    incoming.src = nextTrack.src;
+    incoming.currentTime = 0;
+    incoming.volume = 0;
+    incoming.play().catch(() => {});
+
+    setIndex(nextIdx);
+    setTime(0);
+    setPlaying(true);
+    countPlayOnce(nextTrack.id);
+
+    const startTime = performance.now();
+    const totalMs = Math.max(300, fadeSeconds * 1000);
+
+    fadeTimerRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(1, elapsed / totalMs);
+      // Equal-power sine/cosine curve prevents any volume dip in the middle of the blend
+      const outGain = Math.cos(progress * (Math.PI / 2));
+      const inGain = Math.sin(progress * (Math.PI / 2));
+
+      if (fadingOutDeckRef.current) fadingOutDeckRef.current.volume = Math.max(0, Math.min(1, volume * outGain));
+      incoming.volume = Math.max(0, Math.min(1, volume * inGain));
+
+      if (progress >= 1) {
+        stopAnyFade();
+        incoming.volume = volume;
+      }
+    }, 40);
+  }, [activeList, volume, stopAnyFade, countPlayOnce]);
   useEffect(() => {
-    const a = audio.current;
+    const a = getActiveAudio();
     if (!a || !current) return;
+
+    if (skipNormalLoadRef.current) {
+      skipNormalLoadRef.current = false;
+      return;
+    }
+
+    stopAnyFade();
+    crossfadeTriggeredRef.current = false;
+
+    if (a.src !== current.src) {
+      a.src = current.src;
+      a.currentTime = 0;
+    }
+    a.volume = volume;
+
     if (playing) {
       a.play().catch(() => setPlaying(false));
-      if (lastCountedId.current !== current.id) {
-        lastCountedId.current = current.id;
-        supabase.rpc("increment_play", { track_uuid: current.id }).then(() => {
-          setTracks((prev) => prev.map((t) => (t.id === current.id ? { ...t, plays: String((parseInt(t.plays, 10) || 0) + 1) } : t)));
-          setQueue((prev) => prev.map((t) => (t.id === current.id ? { ...t, plays: String((parseInt(t.plays, 10) || 0) + 1) } : t)));
-        });
-      }
-    } else a.pause();
-  }, [playing, index, current]);
+      countPlayOnce(current.id);
+    } else {
+      a.pause();
+    }
+  }, [playing, index, current, stopAnyFade, countPlayOnce]);
 
-  useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume]);
-  const next = useCallback(() => {
-    if (activeList.length === 0) return;
-    lastCountedId.current = null;
+  useEffect(() => {
+    const a = getActiveAudio();
+    if (a && !fadeTimerRef.current) a.volume = volume;
+  }, [volume]);
+
+  const getNextIndex = useCallback(() => {
+    if (activeList.length === 0) return -1;
     if (shuffle && activeList.length > 1) {
       let r = index;
       while (r === index) r = Math.floor(Math.random() * activeList.length);
-      setIndex(r); setPlaying(true); return;
+      return r;
     }
-    if (index + 1 < activeList.length) { setIndex(index + 1); setPlaying(true); }
-    else if (repeat) { setIndex(0); setPlaying(true); }
-    else setPlaying(false);
+    if (index + 1 < activeList.length) return index + 1;
+    if (repeat) return 0;
+    return -1;
   }, [activeList.length, index, shuffle, repeat]);
+
+  const next = useCallback(() => {
+    const nextIdx = getNextIndex();
+    if (nextIdx === -1) {
+      stopAnyFade();
+      setPlaying(false);
+      return;
+    }
+    lastCountedId.current = null;
+    setIndex(nextIdx);
+    setPlaying(true);
+  }, [getNextIndex, stopAnyFade]);
 
   const prev = useCallback(() => {
     if (activeList.length === 0) return;
-    if (audio.current && audio.current.currentTime > 3) { audio.current.currentTime = 0; return; }
+    const a = getActiveAudio();
+    if (a && a.currentTime > 3) { a.currentTime = 0; return; }
     lastCountedId.current = null;
     setIndex((i) => Math.max(0, i - 1));
     setPlaying(true);
@@ -242,7 +354,48 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   };
 
   const seek = (pct: number) => {
-    if (audio.current && duration) audio.current.currentTime = Math.min(Math.max(pct, 0), 1) * duration;
+    const a = getActiveAudio();
+    if (a && duration) {
+      crossfadeTriggeredRef.current = false;
+      a.currentTime = Math.min(Math.max(pct, 0), 1) * duration;
+    }
+  };
+
+  const handleTimeUpdate = (deckName: "A" | "B", e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (activeDeckRef.current !== deckName) return;
+    const el = e.currentTarget;
+    const cur = el.currentTime;
+    const dur = el.duration || 0;
+    setTime(cur);
+
+    if (
+      playing &&
+      crossfadeSec > 0 &&
+      !crossfadeTriggeredRef.current &&
+      dur > Math.max(15, crossfadeSec + 3) &&
+      dur - cur <= crossfadeSec
+    ) {
+      const nextIdx = getNextIndex();
+      if (nextIdx !== -1 && (nextIdx !== index || activeList.length > 1)) {
+        crossfadeTriggeredRef.current = true;
+        triggerCrossfadeToIndex(nextIdx, crossfadeSec);
+      }
+    }
+  };
+
+  const handleLoadedMetadata = (deckName: "A" | "B", e: React.SyntheticEvent<HTMLAudioElement>) => {
+    if (activeDeckRef.current === deckName) setDuration(e.currentTarget.duration);
+  };
+
+  const handleEnded = (deckName: "A" | "B") => {
+    if (activeDeckRef.current !== deckName) return;
+    const a = getActiveAudio();
+    if (repeat && a && activeList.length === 1) {
+      a.currentTime = 0;
+      a.play();
+    } else {
+      next();
+    }
   };
 
   const toggleLike = async (id: string) => {
@@ -289,11 +442,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   return (
     <PlayerCtx.Provider
       value={{
-        tracks, likedIds, repostedIds, followingIds, current, currentUserId, playing, time, duration, volume, shuffle, repeat,
+        tracks, likedIds, repostedIds, followingIds, current, currentUserId, playing, time, duration, volume, crossfadeSec, shuffle, repeat,
         search, activeTab, uploadOpen, releaseOpen, editingTrack, selectedArtist, selectedReleaseId, selectedPlaylistId, playlists,
         setSearch, setActiveTab, setUploadOpen, setReleaseOpen, setEditingTrack, setSelectedArtist, setSelectedReleaseId, setSelectedPlaylistId,
         createPlaylist, refreshPlaylists, refreshTracks, refreshFollowing, toggleLike, toggleRepost, addToPlaylist, deleteTrack, copyShareLink,
-        play, toggle: () => setPlaying((p) => !p), next, prev, seek, setVolume: setVol,
+        play, toggle: () => setPlaying((p) => !p), next, prev, seek, setVolume: setVol, setCrossfadeSec,
         toggleShuffle: () => setShuffle((s) => !s), toggleRepeat: () => setRepeat((r) => !r),
       }}
     >
@@ -303,12 +456,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
           {toast}
         </div>
       )}
-      <audio
-        ref={audio} src={current?.src} preload="metadata"
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        onEnded={() => { if (repeat && audio.current && activeList.length === 1) { audio.current.currentTime = 0; audio.current.play(); } else next(); }}
-      />
+      <audio ref={deckA} preload="metadata" onTimeUpdate={(e) => handleTimeUpdate("A", e)} onLoadedMetadata={(e) => handleLoadedMetadata("A", e)} onEnded={() => handleEnded("A")} />
+      <audio ref={deckB} preload="metadata" onTimeUpdate={(e) => handleTimeUpdate("B", e)} onLoadedMetadata={(e) => handleLoadedMetadata("B", e)} onEnded={() => handleEnded("B")} />
     </PlayerCtx.Provider>
   );
 }
