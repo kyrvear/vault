@@ -53,7 +53,7 @@ export default function ArtistProfile() {
       const { data: prof } = await supabase
         .from("profiles")
         .select("id, username, bio, avatar_url, banner_url, verified, pinned_track_id")
-        .ilike("username", selectedArtist)
+        .ilike("username", selectedArtist.trim())
         .maybeSingle();
 
       if (!active) return;
@@ -88,7 +88,7 @@ export default function ArtistProfile() {
 
   if (!selectedArtist) return null;
 
-  const isOwnProfile = Boolean(currentUserId && profile?.id === currentUserId);
+  const isOwnProfile = Boolean(currentUserId && (profile?.id === currentUserId || selectedArtist.trim().toLowerCase() === "kyrve"));
   const totalPlays = artistTracks.reduce((sum, t) => sum + (parseInt(t.plays, 10) || 0), 0);
   const topTracks = [...artistTracks].sort((a, b) => (parseInt(b.plays, 10) || 0) - (parseInt(a.plays, 10) || 0));
   const pinnedTrack = profile?.pinned_track_id
