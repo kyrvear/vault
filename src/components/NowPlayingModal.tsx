@@ -31,7 +31,7 @@ function getEmbedUrl(raw?: string): string | null {
   try {
     const u = new URL(raw.trim());
     if (u.hostname.includes("youtu.be")) {
-      const id = u.pathname.replace("/", "");
+      const id = u.pathname.replace(/^\//, "").split("/")[0];
       return id ? `https://youtube.com{id}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : null;
     }
     if (u.hostname.includes("youtube.com")) {
