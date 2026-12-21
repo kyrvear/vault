@@ -13,27 +13,21 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(145deg, #141418 0%, #09090b 100%)",
+          background: "radial-gradient(circle at 50% 0%, #1c1c22 0%, #09090b 75%)",
         }}
       >
         <div
           style={{
-            width: 112,
-            height: 112,
-            borderRadius: 28,
-            background: "#38bdf8",
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            boxShadow: "0 12px 32px rgba(56, 189, 248, 0.35)",
+            alignItems: "baseline",
+            fontSize: 96,
+            fontWeight: 700,
+            letterSpacing: "-0.06em",
+            color: "#f5f5f7",
           }}
         >
-          <div style={{ width: 9, height: 26, borderRadius: 99, background: "#09090b" }} />
-          <div style={{ width: 9, height: 52, borderRadius: 99, background: "#09090b" }} />
-          <div style={{ width: 9, height: 68, borderRadius: 99, background: "#09090b" }} />
-          <div style={{ width: 9, height: 42, borderRadius: 99, background: "#09090b" }} />
-          <div style={{ width: 9, height: 24, borderRadius: 99, background: "#09090b" }} />
+          <span>V</span>
+          <span style={{ color: "#38bdf8" }}>.</span>
         </div>
       </div>
     ),
