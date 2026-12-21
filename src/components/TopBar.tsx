@@ -9,7 +9,7 @@ import type { User } from "@supabase/supabase-js";
 const tabs = ["Discover", "Popular", "Latest", "Trending"];
 
 export default function TopBar() {
-  const { search, setSearch, activeTab, setActiveTab, setUploadOpen, setReleaseOpen, setSelectedArtist, selectedArtist , selectedReleaseId } = usePlayer();
+  const { search, setSearch, activeTab, setActiveTab, setUploadOpen, setReleaseOpen, setSelectedArtist, selectedArtist, selectedReleaseId, tracks, setSelectedPlaylistId } = usePlayer();
   const [user, setUser] = useState<User | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [profileName, setProfileName] = useState<string | null>(null);
