@@ -48,8 +48,12 @@ export default function MainContent() {
 
   return (
     <div key={activeTab} className="min-w-0 animate-view">
-      <Hero />
-      <ReleasesRow />
+      {activeTab === "Discover" && (
+        <>
+          <Hero />
+          <ReleasesRow />
+        </>
+      )}
       <TrendyGrid />
       <PopularList />
     </div>
