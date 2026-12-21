@@ -39,54 +39,71 @@ export default function PlayerBar() {
       }, 700);
     }
   };
-
   return (
-    <footer className="relative shrink-0 border-t border-white/10 bg-card/60 backdrop-blur-xl">
+    <footer className="pointer-events-auto relative shrink-0 overflow-visible rounded-2xl border border-white/15 bg-zinc-900/65 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:border-t sm:border-white/10 sm:bg-card/85 sm:shadow-none">
       <div
-        className="absolute inset-x-0 -top-px h-[3px] cursor-pointer bg-white/10 hover:h-1"
+        className="absolute inset-x-3 top-0 h-[2px] cursor-pointer overflow-hidden rounded-full bg-white/10 hover:h-1 sm:inset-x-0 sm:-top-px sm:rounded-none"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           p.seek((e.clientX - r.left) / r.width);
         }}
       >
-        <div className="h-full bg-neon shadow-md" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-neon" style={{ width: `${pct}%` }} />
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 sm:grid sm:grid-cols-3 sm:px-6 sm:py-3">
+      {/* Apple Music-style Compact Mobile Glass Mini-Player */}
+      <div className="flex items-center justify-between gap-3 px-3 py-2 sm:hidden">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-9 w-9 shrink-0 rounded-lg shadow-md" />
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-white">{p.current.title}</p>
+            <button onClick={() => p.setSelectedArtist(p.current.artist.split(",")[0].trim())} className="block truncate text-[10px] text-white/55">
+              {p.current.artist}
+            </button>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3 pr-1">
+          <button onClick={() => p.toggleLike(p.current.id)} className={p.likedIds.has(p.current.id) ? "text-neon" : "text-white/55"}>
+            <Heart size={15} fill={p.likedIds.has(p.current.id) ? "currentColor" : "none"} />
+          </button>
+          <button onClick={p.toggle} className="flex h-8 w-8 items-center justify-center rounded-full text-white active:scale-95">
+            {p.playing ? <Pause size={19} fill="currentColor" /> : <Play size={19} fill="currentColor" className="ml-0.5" />}
+          </button>
+          <button onClick={p.next} className="text-white/85 active:scale-95">
+            <SkipForward size={18} fill="currentColor" />
+          </button>
+        </div>
+      </div>
+
+      {/* Full Desktop Player Bar */}
+      <div className="hidden grid-cols-3 items-center px-6 py-3 sm:grid">
         <div className="flex min-w-0 items-center gap-3">
           <Cover hue={p.current.hue} coverUrl={p.current.coverUrl} className="h-10 w-10 shrink-0 rounded-lg" />
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold">{p.current.title}</p>
-            <button
-              onClick={() => p.setSelectedArtist(p.current.artist.split(",")[0].trim())}
-              className="block truncate text-[11px] text-white/50 hover:text-neon hover:underline"
-            >
+            <button onClick={() => p.setSelectedArtist(p.current.artist.split(",")[0].trim())} className="block truncate text-[11px] text-white/50 hover:text-neon hover:underline">
               {p.current.artist}
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3 sm:gap-5">
-          <button onClick={p.toggleShuffle} className={`hidden sm:block ${p.shuffle ? "text-neon" : "text-white/55 hover:text-white"}`}>
+        <div className="flex items-center justify-center gap-5">
+          <button onClick={p.toggleShuffle} className={p.shuffle ? "text-neon" : "text-white/55 hover:text-white"}>
             <Shuffle size={15} />
           </button>
           <button onClick={p.prev} className="text-white/80 hover:text-white">
             <SkipBack size={18} fill="currentColor" />
           </button>
-          <button
-            onClick={p.toggle}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-neon text-black shadow-md transition hover:scale-105"
-          >
+          <button onClick={p.toggle} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:scale-105">
             {p.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
           </button>
           <button onClick={p.next} className="text-white/80 hover:text-white">
             <SkipForward size={18} fill="currentColor" />
           </button>
-          <button onClick={p.toggleRepeat} className={`hidden sm:block ${p.repeat ? "text-neon" : "text-white/55 hover:text-white"}`}>
+          <button onClick={p.toggleRepeat} className={p.repeat ? "text-neon" : "text-white/55 hover:text-white"}>
             <Repeat size={15} />
           </button>
         </div>
-
         <div className="flex items-center justify-end gap-3 text-white/60">
           <span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] tabular-nums md:inline-block">
             {fmt(p.time)} / {fmt(p.duration || 0)}
@@ -110,7 +127,7 @@ export default function PlayerBar() {
             </button>
 
             {menuOpen && (
-              <div className="absolute bottom-9 right-0 z-50 w-48 rounded-xl border border-white/15 bg-zinc-900/95 backdrop-blur-xl p-1.5 text-xs shadow-2xl">
+              <div className="absolute bottom-9 right-0 z-50 w-48 rounded-xl border border-white/15 bg-zinc-900/95 p-1.5 text-xs shadow-2xl backdrop-blur-xl">
                 {p.currentUserId && (
                   <div>
                     <button
