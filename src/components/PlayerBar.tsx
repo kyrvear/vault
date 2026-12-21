@@ -44,7 +44,7 @@ export default function PlayerBar() {
   return (
     <footer className="pointer-events-auto relative shrink-0 overflow-visible rounded-2xl border border-white/15 bg-zinc-900/65 shadow-[0_8px_32px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.18)] backdrop-blur-2xl backdrop-saturate-150 sm:mx-auto sm:w-full sm:max-w-4xl sm:rounded-full sm:border-white/15 sm:bg-zinc-900/65 sm:shadow-[0_12px_40px_rgba(0,0,0,0.65),inset_0_1px_0_0_rgba(255,255,255,0.18)]">
       <div
-        className="absolute inset-x-3 top-0 h-[2px] cursor-pointer overflow-hidden rounded-full bg-white/10 hover:h-1 sm:inset-x-8 sm:top-0"
+        className="absolute inset-x-3 top-0 h-[2px] cursor-pointer overflow-hidden rounded-full bg-white/10 sm:hidden"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           p.seek((e.clientX - r.left) / r.width);
@@ -89,25 +89,38 @@ export default function PlayerBar() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-5">
-          <button onClick={p.toggleShuffle} className={p.shuffle ? "text-neon" : "text-white/55 hover:text-white"}>
-            <Shuffle size={15} />
-          </button>
-          <button onClick={p.prev} className="text-white/80 hover:text-white">
-            <SkipBack size={18} fill="currentColor" />
-          </button>
-          <button onClick={p.toggle} className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition hover:scale-105">
-            {p.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
-          </button>
-          <button onClick={p.next} className="text-white/80 hover:text-white">
-            <SkipForward size={18} fill="currentColor" />
-          </button>
-          <button onClick={p.toggleRepeat} className={p.repeat ? "text-neon" : "text-white/55 hover:text-white"}>
-            <Repeat size={15} />
-          </button>
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="flex items-center justify-center gap-5">
+            <button onClick={p.toggleShuffle} className={p.shuffle ? "text-neon" : "text-white/55 hover:text-white"}>
+              <Shuffle size={14} />
+            </button>
+            <button onClick={p.prev} className="text-white/80 hover:text-white">
+              <SkipBack size={16} fill="currentColor" />
+            </button>
+            <button onClick={p.toggle} className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:scale-105">
+              {p.playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
+            </button>
+            <button onClick={p.next} className="text-white/80 hover:text-white">
+              <SkipForward size={16} fill="currentColor" />
+            </button>
+            <button onClick={p.toggleRepeat} className={p.repeat ? "text-neon" : "text-white/55 hover:text-white"}>
+              <Repeat size={14} />
+            </button>
+          </div>
+          <div
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              p.seek((e.clientX - r.left) / r.width);
+            }}
+            className="group flex h-2 w-full max-w-[260px] cursor-pointer items-center"
+          >
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/15 transition-all group-hover:h-1.5">
+              <div className="h-full rounded-full bg-neon" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
         </div>
         <div className="flex items-center justify-end gap-3 text-white/60">
-          <span className="hidden rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] tabular-nums md:inline-block">
+          <span className="hidden shrink-0 whitespace-nowrap rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] tabular-nums md:inline-block">
             {fmt(p.time)} / {fmt(p.duration || 0)}
           </span>
           <button onClick={() => p.toggleLike(p.current.id)} className={p.likedIds.has(p.current.id) ? "text-neon" : "hover:text-neon"}>
