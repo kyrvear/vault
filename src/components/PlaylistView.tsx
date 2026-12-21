@@ -156,7 +156,7 @@ export default function PlaylistView() {
   );
   return (
     <section className="min-w-0 space-y-6">
-      <div className="flex flex-col items-start gap-6 rounded-2xl border border-white/[0.08] bg-card p-6 sm:flex-row sm:items-end sm:p-7">
+      <div className="flex flex-col items-start gap-6 rounded-3xl border border-white/10 bg-zinc-900/65 p-6 shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.12)] backdrop-blur-2xl sm:flex-row sm:items-end sm:p-7">
         {playlist.cover_url ? (
           <img src={playlist.cover_url} alt={playlist.title} className="h-32 w-32 shrink-0 rounded-2xl object-cover shadow-2xl ring-1 ring-white/10 sm:h-36 sm:w-36" />
         ) : (
@@ -206,7 +206,7 @@ export default function PlaylistView() {
       </div>
 
       {playlistTracks.length > 0 && (
-        <div className="rounded-xl border border-white/[0.07] bg-card/60">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-card/60 backdrop-blur-xl">
           {playlistTracks.map((t, i) => {
             const on = current?.id === t.id;
             const isDragging = dragIndex === i;

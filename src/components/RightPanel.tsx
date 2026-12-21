@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 type Profile = { id: string; username: string; avatar_url?: string | null; verified?: boolean };
 
 export default function RightPanel() {
-  const { setUploadOpen, setReleaseOpen, currentUserId, setSelectedArtist, selectedArtist, followingIds, refreshFollowing } = usePlayer();
+  const { setUploadOpen, setReleaseOpen, currentUserId, setSelectedArtist, selectedArtist, selectedReleaseId, selectedPlaylistId, activeTab, followingIds, refreshFollowing } = usePlayer();
   const [creators, setCreators] = useState<Profile[]>([]);
   const [following, setFollowing] = useState<Set<string>>(new Set());
 
@@ -34,8 +34,9 @@ export default function RightPanel() {
       await refreshFollowing();
   };
 
+  const isSecondary = Boolean(selectedArtist || selectedReleaseId || selectedPlaylistId || activeTab === "Liked" || activeTab === "Artists");
   return (
-    <aside className="flex flex-col gap-5">
+    <aside className={`${isSecondary ? "hidden xl:flex" : "flex"} flex-col gap-5`}>
       <div className="rounded-2xl border border-white/[0.07] bg-card p-4">
         <h3 className="mb-3.5 text-xs font-semibold uppercase tracking-wider text-white/50">Creators on Vault.</h3>
         {creators.length === 0 ? (
