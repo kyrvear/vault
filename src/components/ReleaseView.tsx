@@ -126,7 +126,7 @@ export default function ReleaseView() {
   return (
     <section className="relative min-w-0 space-y-6">
       {/* Immersive Blurred Cover Wash Behind the Album Header */}
-      <div className="pointer-events-none absolute -inset-x-6 -top-8 z-0 h-[420px] overflow-hidden">
+      <div className="pointer-events-none absolute -inset-x-6 top-0 z-0 h-[420px] overflow-hidden rounded-t-3xl">
         {release.cover_url ? (
           <img
             src={release.cover_url}
@@ -139,7 +139,7 @@ export default function ReleaseView() {
             style={{ backgroundImage: `radial-gradient(circle at 50% 25%, hsl(${release.hue} 85% 45%), transparent 70%)` }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-bg/20 via-bg/70 to-bg" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-bg/65 to-bg" />
       </div>
 
       {/* Top Back Button */}
